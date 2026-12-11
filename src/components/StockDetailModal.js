@@ -1,0 +1,147 @@
+import React, { useMemo, useState } from 'react';
+import { View, Text, Pressable, TextInput, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { TickerBadge } from './StockRow';
+import MiniChart from './MiniChart';
+import { PrimaryButton } from './Common';
+import { colors, shadow } from '../theme';
+
+export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, onPracticeBuy, onCreateAlert }) {
+  const { width } = useWindowDimensions();
+  const [mode, setMode] = useState('overview');
+  const [sharesText, setSharesText] = useState('1');
+  const [targetText, setTargetText] = useState('');
+  const shares = Math.max(0, Number(sharesText) || 0);
+  const cost = stock ? shares * stock.price : 0;
+  const canBuy = shares > 0 && cost <= cash;
+
+  const explanation = useMemo(() => {
+    if (!stock) return '';
+    return stock.change >= 0
+      ? 'The demo price is higher than the previous reference point.'
+      : 'The demo price is lower than the previous reference point.';
+  }, [stock]);
+
+  if (!stock || !visible) return null;
+
+  const close = () => {
+    setMode('overview');
+    setSharesText('1');
+    setTargetText('');
+    onClose();
+  };
+
+  return (
+    <Pressable style={styles.backdrop} onPress={close}>
+      <Pressable onPress={() => {}} style={[styles.sheet, width < 620 && styles.sheetMobile, shadow]}>
+          <View style={styles.header}>
+            <View style={styles.identity}>
+              <TickerBadge symbol={stock.symbol} large />
+              <View>
+                <Text style={styles.symbol}>{stock.symbol}</Text>
+                <Text style={styles.name}>{stock.name} · {stock.sector}</Text>
+              </View>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close company details" onPress={close} style={styles.closeButton}>
+              <Text style={styles.closeText}>Close</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+            <View style={styles.quoteRow}>
+              <View>
+                <Text style={styles.price}>${stock.price.toFixed(2)}</Text>
+                <Text style={[styles.change, { color: stock.change >= 0 ? colors.positive : colors.negative }]}>{stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}% demo move</Text>
+              </View>
+              <MiniChart points={stock.points} width={160} height={72} negative={stock.change < 0} />
+            </View>
+
+            <Text style={styles.explanation}>{explanation}</Text>
+            <View style={styles.metrics}>
+              <View style={styles.metric}><Text style={styles.metricLabel}>Company value</Text><Text style={styles.metricValue}>{stock.marketCap}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
+              <View style={styles.metric}><Text style={styles.metricLabel}>P/E ratio</Text><Text style={styles.metricValue}>{stock.pe}</Text><Text style={styles.metricHint}>Price compared with earnings</Text></View>
+            </View>
+            <View style={styles.summaryBox}>
+              <Text style={styles.summaryTitle}>In simple terms</Text>
+              <Text style={styles.summaryCopy}>{stock.description} These figures are static examples for UX demonstration and must not be used for investment decisions.</Text>
+            </View>
+
+            <View style={styles.modeTabs}>
+              {['overview', 'buy', 'alert'].map((item) => (
+                <Pressable key={item} onPress={() => setMode(item)} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
+                  <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {mode === 'overview' && (
+              <View style={styles.actionPanel}>
+                <Text style={styles.actionTitle}>{isWatched ? 'This company is on your watchlist.' : 'Keep this company easy to find.'}</Text>
+                <PrimaryButton label={isWatched ? 'Remove from watchlist' : 'Add to watchlist'} secondary={isWatched} onPress={() => onToggleWatchlist(stock.symbol)} />
+              </View>
+            )}
+
+            {mode === 'buy' && (
+              <View style={styles.actionPanel}>
+                <Text style={styles.actionTitle}>Practise with simulated money</Text>
+                <Text style={styles.actionCopy}>Available demo cash: ${cash.toFixed(2)}</Text>
+                <Text style={styles.inputLabel}>Number of shares</Text>
+                <TextInput value={sharesText} onChangeText={setSharesText} keyboardType="decimal-pad" style={styles.input} accessibilityLabel="Number of practice shares" />
+                <View style={styles.reviewRow}><Text style={styles.reviewLabel}>Estimated demo cost</Text><Text style={styles.reviewValue}>${cost.toFixed(2)}</Text></View>
+                {!canBuy && <Text style={styles.error}>Enter a share amount that fits the simulated cash balance.</Text>}
+                <PrimaryButton label={`Confirm practice buy`} disabled={!canBuy} onPress={() => { onPracticeBuy(stock.symbol, shares); setSharesText('1'); setMode('overview'); }} />
+              </View>
+            )}
+
+            {mode === 'alert' && (
+              <View style={styles.actionPanel}>
+                <Text style={styles.actionTitle}>Choose a price target</Text>
+                <Text style={styles.actionCopy}>The prototype saves the condition but does not send real notifications.</Text>
+                <Text style={styles.inputLabel}>Notify above</Text>
+                <TextInput value={targetText} onChangeText={setTargetText} keyboardType="decimal-pad" placeholder={`${(stock.price * 1.05).toFixed(2)}`} placeholderTextColor={colors.textFaint} style={styles.input} accessibilityLabel="Alert target price" />
+                <PrimaryButton label="Save practice alert" disabled={!Number(targetText)} onPress={() => { onCreateAlert(stock.symbol, Number(targetText)); setTargetText(''); setMode('overview'); }} />
+              </View>
+            )}
+          </ScrollView>
+      </Pressable>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { position: 'absolute', zIndex: 1000, elevation: 30, top: 0, right: 0, bottom: 0, left: 0, padding: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.78)' },
+  sheet: { width: '100%', maxWidth: 620, maxHeight: '92%', borderRadius: 28, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
+  sheetMobile: { maxHeight: '96%', borderRadius: 22 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  symbol: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  name: { marginTop: 4, color: colors.textMuted, fontSize: 12 },
+  closeButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.surfaceRaised },
+  closeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
+  body: { padding: 20, paddingBottom: 30 },
+  quoteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  price: { color: colors.text, fontSize: 34, fontWeight: '900', letterSpacing: -1.2 },
+  change: { marginTop: 6, fontSize: 12, fontWeight: '800' },
+  explanation: { marginTop: 14, color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  metrics: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  metric: { flex: 1, minHeight: 94, padding: 13, borderRadius: 15, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  metricLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
+  metricValue: { marginTop: 7, color: colors.text, fontSize: 18, fontWeight: '900' },
+  metricHint: { marginTop: 5, color: colors.textFaint, fontSize: 9, lineHeight: 13 },
+  summaryBox: { marginTop: 12, padding: 15, borderRadius: 16, backgroundColor: colors.surfaceSoft },
+  summaryTitle: { color: colors.primary, fontSize: 12, fontWeight: '900' },
+  summaryCopy: { marginTop: 7, color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  modeTabs: { flexDirection: 'row', gap: 5, marginTop: 18, padding: 4, borderRadius: 14, backgroundColor: colors.canvas },
+  modeTab: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
+  modeTabActive: { backgroundColor: colors.surfaceSoft },
+  modeText: { color: colors.textFaint, fontSize: 11, fontWeight: '800' },
+  modeTextActive: { color: colors.primary },
+  actionPanel: { gap: 12, marginTop: 14, padding: 16, borderRadius: 18, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  actionTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  actionCopy: { color: colors.textMuted, fontSize: 11, lineHeight: 17 },
+  inputLabel: { marginTop: 2, color: colors.textMuted, fontSize: 10, fontWeight: '800' },
+  input: { height: 46, paddingHorizontal: 13, borderRadius: 13, color: colors.text, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.borderStrong },
+  reviewRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  reviewLabel: { color: colors.textMuted, fontSize: 11 },
+  reviewValue: { color: colors.text, fontSize: 12, fontWeight: '900' },
+  error: { color: colors.negative, fontSize: 10 },
+});

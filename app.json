@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "StockStart",
+    "slug": "stockstart",
+    "version": "1.0.0",
+    "orientation": "default",
+    "platforms": ["ios", "android", "web"],
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": false,
+    "splash": {
+      "backgroundColor": "#07110D"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "package": "com.edgars.stockstart"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "StockStart"
+    }
+  }
+}
