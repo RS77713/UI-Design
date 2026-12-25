@@ -8,7 +8,7 @@ import { colors } from '../theme';
 export default function AlertsScreen({ alerts, onToggle, onRemove, onChangeTab }) {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <PageHeader eyebrow="PRICE ALERTS" title="Let the target come to you." copy="Set a practice alert instead of repeatedly checking a price. Alerts in this prototype stay on this device only." />
+      <PageHeader eyebrow="PRICE ALERTS" title="Let the target come to you." copy="Targets are saved to your account. No external notifications are sent." />
       <View style={[commonStyles.card, styles.alertsCard]}>
         <SectionHeader title="Your alerts" actionLabel="Add from Discover" onAction={() => onChangeTab('discover')} />
         {alerts.length ? alerts.map((alert) => {
@@ -20,11 +20,11 @@ export default function AlertsScreen({ alerts, onToggle, onRemove, onChangeTab }
                 <View style={styles.identityText}>
                   <Text style={styles.symbol}>{alert.symbol}</Text>
                   <Text style={styles.description}>Notify when price is {alert.direction} ${Number(alert.target).toFixed(2)}</Text>
-                  {!!stock && <Text style={styles.current}>Demo price ${stock.price.toFixed(2)}</Text>}
+                  {!!stock && <Text style={styles.current}>{!alert.enabled?'Paused':stock.price>alert.target?'Target exceeded':'Below or at target'} · ${stock.price.toFixed(2)}</Text>}
                 </View>
               </View>
               <View style={styles.actions}>
-                <Pressable accessibilityRole="switch" accessibilityState={{ checked: alert.enabled }} onPress={() => onToggle(alert.id)} style={[styles.switch, alert.enabled && styles.switchOn]}>
+                <Pressable accessibilityLabel={alert.symbol+' alert above '+alert.target} accessibilityRole="switch" accessibilityState={{ checked: alert.enabled }} onPress={() => onToggle(alert.id)} style={[styles.switch, alert.enabled && styles.switchOn]}>
                   <View style={[styles.thumb, alert.enabled && styles.thumbOn]} />
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={() => onRemove(alert.id)} style={styles.removeButton}>

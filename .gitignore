@@ -1,7 +1,11 @@
 node_modules/
+.env
+.env.*
+!.env.example
+data/
 .expo/
 dist/
-dist-android/
-dist-ios/
-npm-debug.log*
+tmp/
+output/*.zip
+__pycache__/
 *.log

@@ -2,17 +2,20 @@ import React from 'react';
 import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, SectionHeader, PrimaryButton, DemoBadge, commonStyles } from '../components/Common';
 import StockRow from '../components/StockRow';
-import MiniChart from '../components/MiniChart';
 import { colors } from '../theme';
 import { findStock } from '../data/marketData';
 
-export default function HomeScreen({ watchlist, holdings, onOpenStock, onChangeTab }) {
+export default function HomeScreen({ watchlist, holdings, cash, onOpenStock, onChangeTab }) {
   const { width } = useWindowDimensions();
   const narrow = width < 760;
   const watchlistStocks = watchlist.map(findStock).filter(Boolean);
-  const invested = holdings.reduce((sum, item) => sum + item.shares * item.averagePrice, 0);
+  const [lesson,setLesson]=React.useState(0);
+  const lessons=[
+    ['Price and value','Share price multiplied by the number of shares tells you the company’s market value.'],
+    ['The role of cash','Buying shares moves your practice cash into holdings. Your total includes both.'],
+    ['Reading a percentage','A $5 increase on $100 is 5%. The same $5 on $200 is 2.5%.']
+  ];
   const current = holdings.reduce((sum, item) => sum + item.shares * (findStock(item.symbol)?.price || 0), 0);
-  const gain = current - invested;
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -30,12 +33,9 @@ export default function HomeScreen({ watchlist, holdings, onOpenStock, onChangeT
           <View style={styles.balanceTop}>
             <View>
               <Text style={styles.label}>SIMULATED PORTFOLIO</Text>
-              <Text style={styles.balance}>${current.toFixed(2)}</Text>
-              <Text style={[styles.gain, { color: gain >= 0 ? colors.positive : colors.negative }]}> 
-                {gain >= 0 ? '+' : '-'}${Math.abs(gain).toFixed(2)} since first trade
-              </Text>
+              <Text style={styles.balance}>${(current+cash).toFixed(2)}</Text>
+              <Text style={[styles.gain,{color:colors.textMuted}]}>${cash.toFixed(2)} cash · ${current.toFixed(2)} invested</Text>
             </View>
-            <MiniChart points={[42, 45, 44, 49, 52, 51, 56, 60, 59, 65]} width={narrow ? 100 : 170} height={68} />
           </View>
           <View style={styles.balanceActions}>
             <PrimaryButton label="Explore stocks" onPress={() => onChangeTab('discover')} />
@@ -44,20 +44,20 @@ export default function HomeScreen({ watchlist, holdings, onOpenStock, onChangeT
         </View>
 
         <View style={[commonStyles.card, styles.lessonCard]}>
-          <Text style={styles.lessonKicker}>TODAY'S 2-MINUTE LESSON</Text>
-          <Text style={styles.lessonTitle}>Price is not the same as value</Text>
-          <Text style={styles.lessonCopy}>A stock's price shows what one share costs. Company value also depends on how many shares exist.</Text>
+          <Text style={styles.lessonKicker}>LESSON {lesson+1} OF 3</Text>
+          <Text style={styles.lessonTitle}>{lessons[lesson][0]}</Text>
+          <Text style={styles.lessonCopy}>{lessons[lesson][1]}</Text>
           <View style={styles.lessonProgress}>
-            <View style={styles.lessonProgressFill} />
+            <View style={[styles.lessonProgressFill,{width:((lesson+1)*100/3)+'%'}]} />
           </View>
-          <Text style={styles.lessonMeta}>Lesson 1 of 3</Text>
+          <PrimaryButton small secondary label={lesson===2?'Review lessons':'Next lesson'} onPress={()=>setLesson((lesson+1)%3)}/>
         </View>
       </View>
 
       <View style={[styles.mainGrid, narrow && styles.stack]}>
         <View style={[commonStyles.card, styles.watchlistCard]}>
           <SectionHeader title="Your watchlist" actionLabel="Discover more" onAction={() => onChangeTab('discover')} />
-          <Text style={styles.sectionCopy}>A small list is easier to understand and compare.</Text>
+          <Text style={styles.sectionCopy}>{watchlist.length?'Select a company for details.':'Choose a company in Discover to start your watchlist.'}</Text>
           <View style={styles.rows}>
             {watchlistStocks.map((stock) => <StockRow key={stock.symbol} stock={stock} onPress={() => onOpenStock(stock.symbol)} />)}
           </View>

@@ -1,37 +1,38 @@
 {
-  "name": "stockstart",
-  "version": "1.0.0",
-  "private": true,
+  "name": "stockstart-personal",
+  "version": "2.0.0",
   "license": "GPL-3.0-only",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/RS77713/UI-Design.git"
-  },
+  "private": true,
+  "type": "module",
   "main": "index.js",
-  "scripts": {
-    "start": "expo start",
-    "web": "expo start --web",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "build": "expo export -p web",
-    "build:web": "expo export -p web"
-  },
   "engines": {
-    "node": ">=20.19.4 <25"
+    "node": ">=24.7 <25"
+  },
+  "scripts": {
+    "start": "node --use-system-ca --env-file-if-exists=.env server/index.js",
+    "test": "node --test test/*.test.js",
+    "check:web": "node test/browser.js",
+    "audit:web": "node --use-system-ca test/performance.js",
+    "mobile": "expo start",
+    "build:mobile": "expo export --platform android --output-dir tmp/android && expo export --platform ios --output-dir tmp/ios"
   },
   "dependencies": {
-    "expo": "~54.0.25",
-    "expo-status-bar": "~3.0.8",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "react-native": "0.81.5",
-    "react-native-safe-area-context": "~5.6.0",
-    "react-native-svg": "^15.16.2",
-    "react-native-web": "~0.21.0"
+    "@electric-sql/pglite": "^0.6.4",
+    "cookie": "^1.1.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@types/react": "~19.1.10",
-    "playwright-core": "^1.66.0",
-    "typescript": "~5.9.2"
+    "chrome-launcher": "^1.2.3",
+    "expo": "~54.0.25",
+    "expo-status-bar": "~3.0.8",
+    "lighthouse": "^13.9.1",
+    "playwright-core": "^1.66.1",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-svg": "^15.16.2"
   }
 }

@@ -63,21 +63,10 @@ export const stocks = [
     price: 175.0,
     change: -0.36,
     description: 'Search, advertising, cloud and digital products.',
-    points: [55, 52, 54, 56, 59, 57, 60, 62, 61, 64, 63, 65],
+    points: [65, 63, 64, 61, 62, 60, 57, 59, 56, 54, 52, 55],
     marketCap: '$2.1T',
     pe: '23.8',
   },
-];
-
-export const initialWatchlist = ['AAPL', 'NVDA', 'MSFT'];
-
-export const initialHoldings = [
-  { symbol: 'AAPL', shares: 5, averagePrice: 140.0 },
-  { symbol: 'NVDA', shares: 3, averagePrice: 100.0 },
-];
-
-export const initialAlerts = [
-  { id: 'alert-aapl', symbol: 'AAPL', target: 160, direction: 'above', enabled: true },
 ];
 
 export const findStock = (symbol) => stocks.find((item) => item.symbol === symbol);

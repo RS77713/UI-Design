@@ -5,7 +5,7 @@ import StockRow from '../components/StockRow';
 import { stocks } from '../data/marketData';
 import { colors } from '../theme';
 
-const sectors = ['All', 'Technology', 'Semiconductors', 'Consumer', 'Automotive'];
+const sectors = ['All', ...new Set(stocks.map(s => s.sector))];
 
 export default function DiscoverScreen({ onOpenStock }) {
   const { width } = useWindowDimensions();
@@ -33,7 +33,7 @@ export default function DiscoverScreen({ onOpenStock }) {
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {sectors.map((item) => (
-            <Pressable key={item} onPress={() => setSector(item)} style={[styles.chip, sector === item && styles.chipActive]}>
+            <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:sector===item}} onPress={() => setSector(item)} style={[styles.chip, sector === item && styles.chipActive]}>
               <Text style={[styles.chipText, sector === item && styles.chipTextActive]}>{item}</Text>
             </Pressable>
           ))}
@@ -43,7 +43,7 @@ export default function DiscoverScreen({ onOpenStock }) {
       <View style={[commonStyles.card, styles.resultsCard]}>
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle}>{filtered.length} companies</Text>
-          <Text style={styles.resultsMeta}>Static prototype values</Text>
+          <Text style={styles.resultsMeta}>Practice prices</Text>
         </View>
         {filtered.length ? filtered.map((stock) => <StockRow key={stock.symbol} stock={stock} onPress={() => onOpenStock(stock.symbol)} />) : (
           <View style={styles.empty}>

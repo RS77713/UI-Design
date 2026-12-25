@@ -1,0 +1,57 @@
+import express from 'express';
+import helmet from 'helmet';
+import { fileURLToPath } from 'node:url';
+import { authentication, problem } from './auth.js';
+import { portfolioRoutes } from './portfolio.js';
+import { quote,exchange } from './market.js';
+import { findStock, stocks } from '../src/data/marketData.js';
+import { pages } from '../web/pages.js';
+
+export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange}, proxy=false }){
+  const app = express();
+  const secure = origin.startsWith('https://');
+  if (proxy) app.set('trust proxy',1);
+  if (!Number.isInteger(sessionMinutes) || sessionMinutes<1 || sessionMinutes>1440) throw new Error('Invalid SESSION_MINUTES');
+  app.disable('x-powered-by');
+  app.use(helmet({ strictTransportSecurity:secure,contentSecurityPolicy:{directives:{
+    'default-src':["'self'"],'style-src':["'self'"],'frame-ancestors':["'none'"],
+    'upgrade-insecure-requests':secure?[]:null
+  }}}));
+  app.use('/assets',express.static(fileURLToPath(new URL('../web/public',import.meta.url)),{maxAge:'1h'}));
+  app.use('/api', (req,res,next)=>{
+    if (!['GET','HEAD'].includes(req.method)) {
+      if (!req.is('application/json') || !['web','native'].includes(req.get('X-StockStart')) ||
+          (req.get('Origin') && req.get('Origin')!==origin) || req.get('Sec-Fetch-Site')==='cross-site')
+        throw problem(403,'Request rejected. Use the original site address.');
+    }
+    next();
+  },express.json({limit:'8kb'}),(req,res,next)=>{
+    if (req.method==='POST' && (!req.body || Array.isArray(req.body))) throw problem(400,'Enter the required fields.');
+    next();
+  });
+  authentication(app,db,{secure,sessionMinutes});
+  portfolioRoutes(app,db);
+  app.get('/api/stocks',(req,res)=>res.json(stocks));
+  app.get('/api/exchange',async (req,res)=>{
+    try { res.json(await provider.exchange()); }
+    catch { throw problem(503,'Currency conversion is unavailable. Practice prices remain in USD.'); }
+  });
+  app.get('/api/quote/:symbol',async (req,res)=>{
+    const stock=findStock(req.params.symbol);
+    if (!stock) throw problem(404,'Unknown symbol.');
+    if (!apiKey) return res.json({configured:false});
+    try { res.json({ configured:true, ...await provider.quote(stock.symbol,apiKey) }); }
+    catch { throw problem(503,'Market quote unavailable. Your practice price is unchanged.'); }
+  });
+  app.use('/api',(req,res)=>res.status(404).json({error:'Unknown request.'}));
+  pages(app,db,origin,Boolean(apiKey));
+  app.use((err,req,res,next)=>{
+    const status=err.publicStatus || (err.type==='entity.too.large'?413:err.type==='entity.parse.failed'?400:500);
+    if(status===500) console.error('Request error',err.name,err.code);
+    const error=err.publicStatus?err.message:status===500?'Service unavailable. Please try again.':'Invalid request.';
+    res.status(status);
+    if(req.path.startsWith('/api/')) res.json({error});
+    else res.type('text').send(error);
+  });
+  return app;
+}

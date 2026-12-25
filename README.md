@@ -1,60 +1,38 @@
-# StockStart
+# StockStart Personal
 
-StockStart is a beginner-friendly React Native and Expo prototype for learning basic stock-market interactions. The same source runs as a responsive web app and on Android or iOS through Expo.
+A practice account starts with $1,000 in simulated funds. Share prices and charts are teaching examples. There are no deposits, broker connections or real orders.
 
-The prototype includes:
+## Run locally
 
-- a small stock watchlist;
-- company search and simple explanations;
-- simulated portfolio purchases;
-- practice price alerts;
-- responsive desktop and mobile layouts.
+Use Node.js 24.7 or a newer 24.x release. From the project root run `npm ci` once and then `npm start`. On Windows you can also double-click **Start StockStart.cmd**. Wait for the ready message and open **http://127.0.0.1:4400/** in the browser. Keep the terminal open. Stop with Ctrl+C. Run only one local server against the embedded database. Use this exact address, including 127.0.0.1, for the origin check.
 
-All prices are static demonstration values adapted from an earlier Stock King sample dataset. The prototype does not connect to a brokerage, execute real trades, send notifications or provide financial advice.
+Open Discover to browse as a guest. Create a test account with a sample email address and a unique password of 12–128 characters. There is no password recovery or verification mail. Select NVIDIA, add it to the watchlist, and practise buying two shares. Look for $760 cash and $240 invested. From the company page save a $130 price target. Check Alerts, pause it and sign out. Sign in again to check that the holding remains.
 
-## Run in a browser
+## Deploy on Render
 
-On Windows, double-click `Start StockStart.cmd`. It installs dependencies when needed and starts the browser version.
+The full-stack app lives at the root of branch `stockstart-fullstack` in `RS77713/UI-Design`. The existing static site can continue running on `main`.
 
-The equivalent terminal commands are:
+1. Create a dedicated Render Postgres database and a Node Web Service in the same region and workspace. Select `stockstart-fullstack` in the Web Service and leave the root directory blank.
+2. Set the build command to `npm ci --omit=dev` and the start command to `npm start`. The Node version range is in `package.json`.
+3. Set `NODE_ENV=production` and `HOST=0.0.0.0`. Set `DATABASE_URL` privately in Render to the database's Internal Database URL. Never commit it. The server uses Render's `PORT` and `RENDER_EXTERNAL_URL` automatically. Leave `APP_ORIGIN` unset unless using a custom HTTPS domain.
+4. Deploy. The app creates its tables on startup. Visit the new public URL, register a practice account, buy two NVIDIA shares, sign out, then sign in again to check that both shares and $760 cash remain.
 
-```powershell
-npm install
-npm run web
-```
+See [Render Postgres connections](https://render.com/docs/postgresql-creating-connecting) and [Web Services](https://render.com/docs/web-services).
 
-## Run on a phone
+## Configuration
 
-Start Expo and scan the QR code using Expo Go:
+The optional .env file follows .env.example. Keep it and data/ private. Local PGlite stores files in data/postgres. Keep one service instance while request limits use memory. Review production network settings, retention, backups and account recovery before inviting users.
 
-```powershell
-npm start
-```
+Frankfurter supplies a dated USD to EUR reference. An optional FINNHUB_API_KEY enables separate market references. Never put secrets in client variables. SESSION_MINUTES defaults to 60. Users can change lesson storage at any time using Cookie preferences.
 
-## Build the static web version
+## Clients and verification
 
-```powershell
-npm run build:web
-```
+The website uses server-rendered HTML with small JavaScript enhancements. The Expo client uses the same server API. To develop for a phone, set EXPO_PUBLIC_API_URL to the reachable HTTPS origin of your backend, then run npm run mobile. The default development hosts target an Android emulator or iOS simulator. Bundling is separate from testing on hardware.
 
-## Deploy to Render
+- npm test runs HTTP, database and persistence checks with disposable data.
+- npm run check:web runs the Edge walkthrough at four viewport sizes. Add -- --preview to refresh the public sharing image.
+- npm run audit:web measures three guest sessions and saves HTML reports in tmp and a summary in docs. Internet access is needed for the real currency service.
+- npm run build:mobile exports the Android and iOS bundles. No installable packages are supplied.
+- For the illustrated PDF use Python with ReportLab, Windows Segoe UI fonts and the saved figures. Run `python docs/build_report.py` from the project root. The report describes the original local test runs. Update the narrative if you replace the measurements or screenshots.
 
-StockStart includes `render.yaml` for a Render Static Site deployment.
-
-1. Push the `StockStart` folder to a GitHub repository.
-2. In Render, choose **New → Blueprint** and connect that repository.
-3. Render reads `render.yaml`, builds the Expo web export and publishes the `dist` folder.
-4. After the deploy succeeds, Render provides a public `stockstart.onrender.com` style URL. The exact subdomain depends on availability.
-
-If you prefer **New → Static Site** instead of a Blueprint, use:
-
-- Build command: `npm ci && npm run build`
-- Publish directory: `dist`
-
-No start command or web service is required because the result is a static site.
-
-## License
-
-Copyright (C) 2026 Edgars Mihailovskis.
-
-StockStart is licensed under the GNU General Public License version 3 only (`GPL-3.0-only`). See `LICENSE` for the complete license text.
+See docs/USABILITY.md for the participant protocol. Do not mix participant observations with automated test results.

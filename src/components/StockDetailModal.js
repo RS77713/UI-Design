@@ -12,7 +12,9 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
   const [targetText, setTargetText] = useState('');
   const shares = Math.max(0, Number(sharesText) || 0);
   const cost = stock ? shares * stock.price : 0;
-  const canBuy = shares > 0 && cost <= cash;
+  const canBuy = Number.isSafeInteger(shares) && shares > 0 && cost <= cash;
+  const target = targetText.replace(',', '.');
+  const validTarget = /^\d+(\.\d{1,2})?$/.test(target) && Number(target)>0 && Number(target)<=1000000;
 
   const explanation = useMemo(() => {
     if (!stock) return '';
@@ -52,7 +54,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
                 <Text style={styles.price}>${stock.price.toFixed(2)}</Text>
                 <Text style={[styles.change, { color: stock.change >= 0 ? colors.positive : colors.negative }]}>{stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}% demo move</Text>
               </View>
-              <MiniChart points={stock.points} width={160} height={72} negative={stock.change < 0} />
+              <MiniChart points={stock.points} width={Math.max(46,Math.min(160,width-260))} height={72} negative={stock.change < 0} />
             </View>
 
             <Text style={styles.explanation}>{explanation}</Text>
@@ -67,7 +69,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
 
             <View style={styles.modeTabs}>
               {['overview', 'buy', 'alert'].map((item) => (
-                <Pressable key={item} onPress={() => setMode(item)} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
+                <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:item===mode}} onPress={() => setMode(item)} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
                   <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
                 </Pressable>
               ))}
@@ -84,10 +86,10 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
               <View style={styles.actionPanel}>
                 <Text style={styles.actionTitle}>Practise with simulated money</Text>
                 <Text style={styles.actionCopy}>Available demo cash: ${cash.toFixed(2)}</Text>
-                <Text style={styles.inputLabel}>Number of shares</Text>
+                <Text style={styles.inputLabel}>Whole shares</Text>
                 <TextInput value={sharesText} onChangeText={setSharesText} keyboardType="decimal-pad" style={styles.input} accessibilityLabel="Number of practice shares" />
                 <View style={styles.reviewRow}><Text style={styles.reviewLabel}>Estimated demo cost</Text><Text style={styles.reviewValue}>${cost.toFixed(2)}</Text></View>
-                {!canBuy && <Text style={styles.error}>Enter a share amount that fits the simulated cash balance.</Text>}
+                {!canBuy && <Text style={styles.error}>Enter a whole share amount that fits the simulated cash balance.</Text>}
                 <PrimaryButton label={`Confirm practice buy`} disabled={!canBuy} onPress={() => { onPracticeBuy(stock.symbol, shares); setSharesText('1'); setMode('overview'); }} />
               </View>
             )}
@@ -98,7 +100,8 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
                 <Text style={styles.actionCopy}>The prototype saves the condition but does not send real notifications.</Text>
                 <Text style={styles.inputLabel}>Notify above</Text>
                 <TextInput value={targetText} onChangeText={setTargetText} keyboardType="decimal-pad" placeholder={`${(stock.price * 1.05).toFixed(2)}`} placeholderTextColor={colors.textFaint} style={styles.input} accessibilityLabel="Alert target price" />
-                <PrimaryButton label="Save practice alert" disabled={!Number(targetText)} onPress={() => { onCreateAlert(stock.symbol, Number(targetText)); setTargetText(''); setMode('overview'); }} />
+                {!!targetText && !validTarget && <Text style={styles.error}>Enter a price between $0.01 and $1,000,000 with up to two decimals.</Text>}
+                <PrimaryButton label="Save practice alert" disabled={!validTarget} onPress={() => onCreateAlert(stock.symbol, Number(target))} />
               </View>
             )}
           </ScrollView>
@@ -126,7 +129,7 @@ const styles = StyleSheet.create({
   metric: { flex: 1, minHeight: 94, padding: 13, borderRadius: 15, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
   metricLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },
   metricValue: { marginTop: 7, color: colors.text, fontSize: 18, fontWeight: '900' },
-  metricHint: { marginTop: 5, color: colors.textFaint, fontSize: 9, lineHeight: 13 },
+  metricHint: { marginTop: 5, color: colors.textFaint, fontSize: 12, lineHeight: 17 },
   summaryBox: { marginTop: 12, padding: 15, borderRadius: 16, backgroundColor: colors.surfaceSoft },
   summaryTitle: { color: colors.primary, fontSize: 12, fontWeight: '900' },
   summaryCopy: { marginTop: 7, color: colors.textMuted, fontSize: 12, lineHeight: 18 },
