@@ -1,6 +1,6 @@
 # StockStart moderated usability study
 
-**Status** Planned. No participants or outcomes recorded.
+**Status** The independent beginner study is planned. The project owner took part in a separate pilot on 27 December 2026. Its evidence is in the report. Keep pilot outcomes out of the five-person sample.
 
 Invite five beginners who are comfortable trying a simulated portfolio. Include phone and keyboard users and, where possible, people who use assistive technology. Agree on accommodations first. Participation is voluntary. Explain that the interface is being tested, provide an option to stop, and obtain consent before taking anonymous notes. Use isolated practice accounts, no real financial information or personal credentials. Do not record personal identifiers or passwords.
 

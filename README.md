@@ -32,6 +32,8 @@ The website uses server-rendered HTML with small JavaScript enhancements. The Ex
 - npm test runs HTTP, database and persistence checks with disposable data.
 - npm run check:web runs the Edge walkthrough at four viewport sizes. Add -- --preview to refresh the public sharing image.
 - npm run audit:web measures three guest sessions and saves HTML reports in tmp and a summary in docs. Internet access is needed for the real currency service.
+- npm run audit:web -- --live repeats the Lighthouse measurements on the public Render home page. It replaces the three HTML audits and measurements in docs/live. Archive previous evidence before repeating a run.
+- node test/live.js --create-test-account runs the public Edge journey. Each run creates a persistent synthetic account and two simulated orders on the deployed site. Use it only with permission to test this deployment. The test generates its own credentials in memory, signs out at the end and saves screenshots and a summary without credentials in docs/live. It does not erase the test account.
 - npm run build:mobile exports the Android and iOS bundles. No installable packages are supplied.
 - For the illustrated PDF use Python with ReportLab, Windows Segoe UI fonts and the saved figures. Run `python docs/build_report.py` from the project root. The report describes the original local test runs. Update the narrative if you replace the measurements or screenshots.
 

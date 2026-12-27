@@ -10,6 +10,10 @@ from reportlab.lib.utils import simpleSplit, ImageReader
 
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
+live=docs/'live'
+journey=json.loads((live/'journey.json').read_text())
+site=journey['site']
+assert len(journey['checks'])==9 and journey['checks'][-2]['cash']==610
 dest=root/'output/pdf/StockStart Personal.pdf'
 dest.parent.mkdir(exist_ok=True,parents=True)
 for font,file in [('R','segoeui'),('B','segoeuib')]:
@@ -39,7 +43,7 @@ def txt(x,y,t,size=11,font='R',col=body,align='left'):
     assert x+(fm.stringWidth(t,font,size) if align=='left' else 0)<W-12,t
     (C.drawString if align=='left' else C.drawRightString)(x,H-y-size,t)
 def pic(f,x,y,w):
-    im=ImageReader(str(docs/'figures'/(f+'.png')))
+    im=ImageReader(str(live/(f+'.png')))
     iw,ih=im.getSize()
     h=w*ih/iw
     C.drawImage(im,x,H-y-h,w,h,mask='auto')
@@ -117,6 +121,10 @@ box(L,424,A*.76,19,lime,7)
 txt(L,458,'76% cash',11,'B',lime)
 txt(W-L,458,'24% invested',11,'B',white,'right')
 lines(L,504,'A worked example using two simulated NVIDIA shares at $120 each. The total stays at $1,000 as cash moves into a holding.',A-36,12,18,'R','#D1E6DA')
+box(L,595,A,61,'#1B4536',8)
+txt(L+15,605,'OPEN THE LIVE APPLICATION',9,'B',lime)
+txt(L+15,622,site,13,'B',white)
+C.linkURL(site,(L,H-656,L+A,H-595),relative=0,thickness=0)
 box(L,696,A,1,'#44705F')
 txt(L,717,'Edgars Mihailovskis',15,'B',white)
 txt(L,747,'Riga, Latvia     /     December 2026',11,'R','#B7D6C8')
@@ -125,14 +133,14 @@ y=765
 start('01    Domain analysis','Learning what a purchase changes')
 p('A beginner buys two shares for $240 and sees only $760 in cash. Has the account lost money? StockStart uses this question to teach the difference between cash, holdings and total portfolio value. Its domain is financial education. A learner can repeat a decision without funding an account, sharing bank details or placing a real order.')
 h('Who the interface is for')
-p('The intended learner may recognise a company name but have no idea what its ticker means. A second learner may know the symbol and want a short route to the order form. Both should be able to explore before registering. These are design assumptions for the participant study, based on the tasks the application supports.')
+p('One learner may recognise a name but have no idea what its ticker means. Another may know the symbol and want a short route to an order. Both can explore before registering.')
 h('What UI and UX mean here')
 p('The user interface (UI) consists of the controls, words, images and layout a person encounters. In the purchase dialog, the quantity field, plus button and currency labels make a decision visible. User experience (UX) includes what the person expects, understands and remembers across the entire activity, including after leaving the site.')
 p('A technically successful purchase can still confuse someone who reads the smaller cash balance as a loss. The design therefore shows the cost and remaining cash before confirmation, then separates cash from holdings in Portfolio. The strongest test is whether a beginner can explain the result unaided.')
 h('Boundaries of the simulation')
-p('The six companies use fixed illustrative prices and sample chart paths. The exercise isolates the effect of quantity on cash. It cannot demonstrate changing returns, execution risk or fees. Alerts compare saved conditions with practice prices when the Alerts page opens. They never send external messages. A later study should check whether the word “alert” creates a different expectation.')
+p('Fixed prices and sample charts isolate how quantity affects cash. They cannot demonstrate execution risk, fees or changing returns. Alerts compare saved conditions with practice prices when the Alerts page opens. They never send external messages.')
 note('Demonstration plan    Start as a guest, find NVIDIA, predict the balance, buy two practice shares and account for every dollar. Then sign out and return to check persistence.')
-cap('Scope    This report documents the local personal build. The domain presentation remains pending.')
+cap('Scope    Personal build deployed on Render. The domain presentation remains pending.')
 
 start('02    Requirements     /     03    Architecture','From a learner’s goal to a saved order')
 p('The browser and mobile companion share one account API. Visitors can read public lessons without logging in. Saving activity requires a verified session.')
@@ -169,30 +177,30 @@ p('MO2 covers responsive layouts, accessibility and observed task completion. MO
 
 start('04    Technical decisions','Keeping the exercise predictable')
 h('Rendering and search')
-p('Express renders the page title, headings, company descriptions and links in the initial HTML. JavaScript adds filtering, account submissions, dialogs and price references. Visitors can read the basic material while those enhancements load. The trade-off is that interactive tasks require scripting and the server must render each personalised page.')
+p('Express renders titles, headings, company descriptions and links in HTML. Visitors can read while JavaScript loads. Filtering, forms, dialogs and price references require scripting. Personalised pages require a server request.')
 p('Descriptive links connect Home, Discover and the company pages. Public destinations have individual titles, descriptions and canonical URLs. Open Graph fields include a preview image and text alternative. The sitemap lists eleven destinations, including lessons. Breadcrumbs offer a route back (Google Search Central, 2026).')
 p('The robots file discourages crawling private paths, and private views carry a noindex directive. Access checks still run for direct requests. Account pages use private, no-store responses to reduce the chance of reusing a previous visitor’s balance.')
 h('A reference rate with a limited role')
 p('A learner comparing dollars and euros can request a dated conversion from Frankfurter (n.d.). The browser calls /api/exchange. The server requests USD to EUR, checks the currency pair, date format and positive rate, then caches the result for an hour. Sharing one request reduces repeated calls when several pages open together.')
-p('The interface displays a loading message. A timeout after 5.5 seconds, an invalid reply or a provider error leads to a message and a Retry button. The exercise remains available in dollars. Frankfurter requires no project key. A separate optional quote integration reads FINNHUB_API_KEY on the server and was not verified with a live key.')
+p('A loading message changes to Retry after a 5.5-second timeout or a faulty response. Practice continues in dollars. Frankfurter requires no key. The optional quote service reads FINNHUB_API_KEY on the server and remains untested with a live key.')
 h('What happens when two orders compete')
-p('PGlite stores the local database on disk. A hosted installation can use PostgreSQL through DATABASE_URL. Accounts hold cash in integer cents. Sessions, watchlist entries, alerts and trades refer to their owner. Grouping trades by company reconstructs holdings without maintaining a second share count that could drift out of sync.')
+p('PGlite stores local data. The live service connects to PostgreSQL using DATABASE_URL. Accounts hold cash in cents. Sessions, watchlist entries, alerts and trades refer to their owner. Grouping trades by company reconstructs holdings without a second share count that could drift out of sync.')
 p('The server chooses the practice price. A single transaction inserts the trade and deducts cash only if the balance covers the cost. If the deduction fails, the insert rolls back. The account and request identifier form a unique pair. Repeating the same request after a connection problem therefore cannot charge the account twice.')
 
 start('04    Security and privacy     /     MO4','Who can change a portfolio?')
-p('An account protects a learner’s activity across devices. The main risks are disclosure of credentials, a session that remains usable after logout, and one account changing another person’s records. Each risk calls for a control on the server.')
+p('Server controls protect against exposed passwords, sessions surviving logout and unauthorised changes to another learner’s records.')
 h('Registration and login')
 p('The service normalises email addresses and checks their format. Passwords must contain 12 to 128 characters and cannot be entirely blank. Each password receives a random 16-byte salt. Argon2id derives a hash using 32 MiB of memory, three passes and parallelism of one. The database stores the salt and hash. An administrator inspecting a row cannot read the original password (OWASP, n.d.-a).')
-p('Login compares derived values in constant time and gives the same error for an unknown email and a wrong password. A shared limit permits 15 registration or login attempts per IP address in 15 minutes. This in-memory counter suits one instance. Multiple instances would need a shared counter and verified proxy configuration.')
+p('Login uses constant-time comparison and the same error for an unknown email or incorrect password. Each IP address gets 15 attempts per 15 minutes across both forms. Multiple instances would need a shared counter.')
 h('Session lifetime and authentication')
-p('A successful login creates a random 32-byte token. Only its SHA-256 digest and session details are stored on the server. An HttpOnly, SameSite=Lax cookie carries the browser token. HTTPS adds Secure and a host-only __Host- name. The mobile client holds a bearer token in memory, so a restart can require another login (OWASP, n.d.-b).')
-p('The default absolute lifetime is 60 minutes. Every protected request checks the expiry. Logout removes the row and clears the browser cookie. An expired browser visit returns to sign-in while a private API request receives HTTP 401. SQL statements bind values as parameters and restrict updates by the authenticated account identifier.')
+p('Login creates a random 32-byte token. The server stores its SHA-256 digest. The HTTPS cookie uses HttpOnly, SameSite=Lax, Secure and the __Host- prefix. The mobile app keeps its bearer token in memory, requiring login after restart (OWASP, n.d.-b).')
+p('Protected requests check the 60-minute expiry. Logout removes the session row and clears the cookie. Expired sessions redirect browsers to login and return HTTP 401 for private API calls. Parameterised queries restrict updates to the authenticated account.')
 h('Request checks and cookie choices')
 p('Write requests require JSON and a client header. The server checks supplied origins, rejects cross-site requests and limits JSON bodies to 8 KB. A content security policy limits script sources and blocks framing. These controls narrow exposure to forged requests and injected content.')
 p('A first visit offers essential cookies or preference management. The choice lasts 180 days. Opting in allows a 30-day cookie to remember the current lesson. Selecting Essential only later deletes it. A learner can therefore use a shared computer without leaving a lesson reminder and can still sign in to a practice account.')
 
 start('04    Design decisions     /     MO2','Seven aspects of user experience')
-p('Morville’s (2004) seven aspects of UX give different reasons to question a design. The table pairs each design decision with something a reviewer can check. The questions about preference and understanding remain open until people try the application.')
+p('Morville’s (2004) seven aspects connect each design choice to a question that can be tested with learners.')
 table([97,209],[
 ['Aspect','Design decision','Question for evaluation'],
 ['Useful','Show spending and remaining cash together before confirmation.','Can a learner predict the effect of one additional share?'],
@@ -203,11 +211,11 @@ table([97,209],[
 ['Credible','Identify sample prices and date the separate exchange reference.','Can the learner tell which value determines the order cost?'],
 ['Valuable','Keep holdings available after the session ends.','Can someone return and explain why the portfolio total stayed level?']],pad=7)
 h('Inclusive design in practice')
-p('A person who cannot distinguish red from green can still read a signed percentage and a text description of chart direction. A keyboard user can skip navigation, identify the current page and move to labelled fields. The logo has empty alternative text because the adjacent wordmark already names the site. Status and error messages use live regions or alerts so that a change can be announced.')
+p('Signed percentages and chart descriptions communicate direction without relying on colour. Keyboard users can skip navigation and reach labelled fields. The adjacent wordmark makes a second spoken logo label redundant. Live regions and alerts announce changes and errors.')
 p('Against the standard panel, body text measures 15.82 to 1 and secondary text 9.47 to 1. Dark lettering on the lime action measures 14.05 to 1. Secondary text at the light end of the hero gradient has the smallest measured margin at 4.62 to 1. WCAG 2.2 specifies 4.5 to 1 for normal text at level AA (W3C, 2024). These samples warrant rechecking when the palette changes.')
 
 start('04    Heuristic evaluation','Reviewing the purchase journey')
-p('This inspection applies Nielsen’s (1994) ten heuristics to discovery, purchase and return. High priority indicates a risk of an unintended action or a blocked task. Medium indicates avoidable confusion. Low indicates an improvement to speed or clarity. The ratings are design judgements, independent of participant results.')
+p('This review applies Nielsen’s (1994) ten heuristics. High priority means a blocked task or unintended action, medium means confusion and low concerns efficiency. Priorities reflect inspection judgements.')
 table([145,159],[
 ['Heuristic','Finding and priority','Response or next check'],
 ['01   System status','High. Cost alone left the future cash balance unclear.','The estimate now shows both amounts as quantity changes.'],
@@ -223,10 +231,10 @@ table([145,159],[
 p('Observe confirmation first. Asking learners to predict their balance before clicking can reveal whether a valid order matches their intention.')
 
 start('05    Application overview','How the dashboard groups information')
-y+=pic('dashboard-1440',L,y,A)
-cap('Figure 2. Guest dashboard in Edge at 1440 × 900. Screenshots use a fixed exchange-rate response for repeatable testing. The practice prices are illustrative.')
+y+=pic('home',L,y,A)
+cap('Figure 2. Live guest dashboard in Edge at 1440 × 900 on 27 December 2026. All share prices are illustrative.')
 h('Gestalt principles in the layout')
-p('The Gestalt approach considers which elements people perceive as belonging together (Interaction Design Foundation, 2016). Proximity links a company’s name to its symbol and places the percentage near its price. Extra space separates the next company. Common regions give the balance, company list and lesson their own boundaries, reducing the chance that a conversion is mistaken for a share price.')
+p('Gestalt principles explain perceived grouping (Interaction Design Foundation, 2016). Proximity pairs names with symbols and prices with percentages. Spacing separates companies. The balance, list and lesson occupy distinct regions so readers can distinguish a currency conversion from a share price.')
 p('Similarity makes the repeated rows comparable. Price figures share a right edge, so a reader can scan vertically. Continuity matters inside each chart as well. A connected SVG path replaces the disconnected strokes that made the earlier trend difficult to follow. Its endpoint marks the final sample while the signed number supplies a precise change.')
 h('Moving between devices')
 p('Flexible grids and wrapping rows let a lesson sit beside the balance on desktop. On narrow screens the cards stack under familiar headings. Breadcrumbs give a route back from each company to Discover.')
@@ -236,48 +244,64 @@ w=(A-24)/3
 for j,(f,t) in enumerate([('browse','01    Find a company'),('review','02    Review the cost'),('holdings','03    Check holdings')]):
     x=L+(w+12)*j
     txt(x,y,t,10.6,'B',jade)
-    ph=pic(f+'-390',x,y+24,w)
+    ph=pic(f,x,y+24,w)
 y+=ph+24
-cap('Figure 3. Three 390 × 844 browser views. The order uses two whole shares at $120 each.')
+cap('Figure 3. Live order journey at 390 × 844. Two simulated NVIDIA shares cost $120 each.')
 h('Thumb safe zone')
 p('Grip, hand size and device width affect reach (Ingram, 2016). At 760 CSS pixels or narrower, navigation moves to the bottom. The order dialog also opens low, with a wide confirmation control. The stepper reduces keyboard use. Learners can review the cost and cancel.')
 p('The navigation target is at least 44 × 44 CSS pixels. WCAG 2.2 criterion 2.5.8 sets a 24 × 24 minimum with exceptions at level AA (W3C, 2024). Larger targets allow for imprecise taps. Test both hands and the virtual keyboard on physical devices.')
 h('An alternative to touch')
 p('The native HTML dialog moves focus to the quantity field. Tab stays inside during the tested step. Escape closes the dialog and restores focus to Practice buy. This follows the interaction described by MDN Web Docs (2026) and the W3C (n.d.) modal dialog pattern.')
 
-start('06    Testing     /     MO2 and MO3','Browser and integration results')
-p('Lighthouse 13.9.1 audited the local home page in headless Edge (Chrome for Developers, 2025). Each size used one fresh guest session, scale factor one and no added throttling. Phone and tablet used mobile emulation. Desktop used the desktop configuration.')
-measure=json.loads((docs/'measurements.json').read_text())
+start('06    Live deployment     /     MO3 and MO4','Does the portfolio survive sign-out?')
+txt(L,y,site,13,'B',jade)
+C.linkURL(site,(L,H-y-20,L+A,H-y),relative=0,thickness=0)
+y+=26
+cap('Render  /  27 December 2026  /  stockstart-fullstack  /  commit 2da5856  /  Node.js 24.24.0')
+p('The first build started but Render could not detect a port. Binding to 0.0.0.0 on the assigned port 10000 made the service reachable. The public health check returned HTTP 200 after querying PostgreSQL.')
+y+=pic('return',L,y,A)
+cap('Figure 4. Live portfolio in Edge at 1280 × 900 after the second login. Both simulated holdings reappeared.')
+h('Automated test on the public site')
+p('A synthetic account started with $1,000. Signing out returned HTTP 401 on the private API and redirected Portfolio to sign-in. After login, the form blocked nine NVIDIA shares. Two shares cost $240. One Apple share cost a further $150.')
+p('After another logout and login, the order history matched both purchases. The page and API agreed on $610 cash and $390 invested. The test ended by signing out and confirming that private access was denied.')
+start('06    Performance and testing     /     MO2','Live browser measurements')
+p('Lighthouse 13.9.1 audited the Render home page in headless Edge on 27 December 2026 (Chrome for Developers, 2025). Each size used a fresh guest session at scale factor one without added throttling. The two narrower sizes used mobile emulation.')
+measure=json.loads((live/'measurements.json').read_text())
+assert len(measure)==3 and all(m['url']==site+'/' for m in measure)
 rows=[['Viewport','Performance','SEO','Accessibility','Practices','LCP','CLS']]
 for m in measure:
     rows.append([str(m['width'])+' × '+str(m['height'])]+[str(m['scores'][k]) for k in ['performance','seo','accessibility','best-practices']]+[str(m['lcpMs'])+' ms',str(m['cls'])])
 table([86,88,43,86,66,74],rows,sz=10,pad=8)
 cap('Table 1. Scores out of 100. Practices means Best Practices. LCP measures when the largest visible content appears. CLS measures unexpected layout movement.')
-p('Desktop recorded the fastest LCP. All three audits flagged the back/forward cache and network dependency tree. Repeat the audits over a throttled mobile connection after deployment. Single local runs cannot predict field performance or establish WCAG conformance.')
-h('Four browser journeys')
-p('Playwright tested all three sizes plus 320 × 640. Guests enabled lesson memory, opened lesson two and withdrew consent. The test verified cookie deletion. After clearing a failed search, users registered, returned to NVIDIA, saved it and checked dialog focus.')
-p('Zero shares and nine shares were blocked. Two shares produced the expected $240 cost and $760 balance. The test rejected a negative target, saved a $130 target and paused it. Signing in again restored the holding. Setting the test session expiry in the past redirected the next private visit to login.')
-p('A first run found a tablet navigation height of about 41 pixels. After increasing the minimum height to 46, all four sizes passed the navigation and sampled overflow checks. On both phones the main links began in the bottom fifth of the screen and confirmation stayed within the lower half.')
-h('Eleven integration checks')
-p('All eleven tests passed, including account isolation, password storage, concurrent purchases, rollback, duplicate handling, session termination and database reopening. Controlled provider tests verified both success and failure.')
+p('The largest element appeared 367 ms later on the phone than on desktop. Layout stayed stable. All runs flagged the back/forward cache and network dependency tree. One run per size cannot predict performance on slower networks or establish WCAG conformance.')
+h('Live cookie preferences')
+p('A separate tablet session reopened lesson two after opting in. Withdrawing permission removed the lesson cookie. Following the same link from Home then opened lesson one.')
+h('Local regression tests at four sizes')
+p('Local Playwright runs added 320 × 640 to the three sizes above. The script checked lesson-cookie deletion, empty search recovery, watchlist changes and keyboard focus in the purchase dialog.')
+p('The form blocked zero shares and negative targets. A $130 target could be saved and paused. Moving the disposable session expiry into the past redirected the next private visit to sign-in.')
+p('Raising the navigation minimum from about 41 to 46 pixels resolved the tablet failure. All four sizes passed navigation and sampled overflow checks. On phones, links started in the bottom fifth and confirmation stayed in the lower half.')
+h('Fifteen automated checks')
+p('All fifteen local tests passed. Coverage included account isolation, password storage, concurrent purchases, rollback, duplicate handling, database reopening, provider errors and Render configuration.')
 
-start('06    Usability study     /     07    Conclusions','Can a beginner explain the balance?')
-note('Study status    The following protocol is ready to run. No participants have been tested. The browser checks establish that controls work under specified conditions.')
-h('Moderated tasks')
-p('Recruit five beginners, including phone and keyboard users. Invite assistive technology users and agree on accommodations. Obtain consent for anonymous notes and allow withdrawal. Start each session with a fresh practice account and browser profile. Avoid personal credentials and financial information.')
-p('Read one goal at a time without pointing to controls. Ask participants to think aloud. Time each attempt from instruction to completion or abandonment. Record any assistance.')
-table([139],[
-['Task','Observable outcome'],
-['Keep Amazon handy','Locate the saved company without searching again.'],
-['Buy two NVIDIA shares','Predict $240 spent and $760 remaining, then show two shares.'],
-['Pause a $130 target','Show the paused state and explain when prices are checked.'],
-['Withdraw permission','Enable lesson memory, then remove it through preferences.'],
-['Leave and return','Find the holding and explain the unchanged $1,000 total.']],pad=6)
-h('Decision rule')
-p('Record independent, assisted and abandoned attempts, elapsed time, wrong turns and confidence from one to five. Aim for four of five independent completions per task. All five should recognise that no real money moved. Any misunderstanding about real orders merits immediate review. Revise the problem screen and repeat with fresh accounts.')
+start('06    Usability study     /     07    Conclusions','What the owner pilot showed')
+p('On 27 December 2026 the project owner tried the deployed site with a fresh account. The remote pilot used task prompts, written replies and screenshots. Prior familiarity limits generalisation to beginners. No timings or confidence ratings were collected.')
+ph=pic('owner-purchase',L,y,264)
+txt(L+282,y+4,'TWO SHARES  /  NVIDIA',10,'B',jade)
+lines(L+282,y+28,'The owner reported $240 spent and $760 left. The portfolio screenshot confirms two shares and a $1,000 total.',A-282,11.3,16)
+lines(L+282,y+105,'The reply came with the completed order. It cannot establish when the owner first understood the cost.',A-282,10.5,15,'R',muted)
+y+=ph
+cap('Figure 5. Owner’s live purchase confirmation. This account is separate from the automated test in Figure 4.')
+table([120,105],[
+['Task','Evidence','Observation'],
+['Save Amazon','Self-report','The owner reported completing the task.'],
+['Buy NVIDIA','Screenshot','The cash and holding values match the order.'],
+['Pause a target','Screenshots','After a follow-up prompt, the $130 NVDA target showed Paused and offered Resume.'],
+['Lesson memory','Self-report','After withdrawing permission, the owner returned to the first lesson.'],
+['Return to account','Self-report','The owner found the investments and available cash as expected after signing back in.']],pad=6)
+h('Independent study still required')
+p('Recruit five beginners, including keyboard and phone users. Obtain consent, offer withdrawal and record prompts, errors and confidence. Aim for four independent completions per task. All five should recognise that no real funds moved.')
 h('Conclusions')
-p('The personal build connects discovery, a protected order and a persistent portfolio. Learners now see the effect on cash before committing. Tablet testing also exposed undersized navigation, which passed after adjustment.')
-p('Comprehension remains untested. Observe beginners explaining the portfolio. Check one-handed use, screen reader announcements and enlarged text on devices. Before wider release, repeat the measurements and session checks over HTTPS with hosted PostgreSQL.')
+p('The owner’s account of saved holdings and cash agrees with the automated persistence test. The pilot did not establish whether the owner understood why the total stayed level or whether real funds moved. Ask beginners these questions separately.')
 
 start('References','References and supporting evidence')
 urls=["https://semanticstudios.com/user_experience_design/","https://www.nngroup.com/articles/ten-usability-heuristics/","https://www.w3.org/TR/WCAG22/","https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html","https://developers.google.com/search/docs/fundamentals/seo-starter-guide","https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog","https://developer.chrome.com/docs/lighthouse/overview","https://frankfurter.dev/","https://www.smashingmagazine.com/2016/09/the-thumb-zone-designing-for-mobile-users/","https://www.interaction-design.org/literature/topics/gestalt-principles"]
@@ -306,6 +330,6 @@ for idx,title in refs:
 box(L,y,A,1,line)
 y+=9
 h('Evidence supplied with the project')
-p('The measurements file records all three audits. The test directory contains the browser, API and storage checks. The usability protocol includes a blank observation sheet. Figures 2 and 3 were captured from the local application with disposable data.')
+p('The project includes live audit reports, a redacted test summary and a blank observation sheet. Figures 2 to 4 show the deployed application. The order screenshots use a separate automated test account.')
 print(n,round(y),'words',count)
 C.save()

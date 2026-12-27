@@ -1,0 +1,51 @@
+{
+  "site": "https://stockstart-app-rhut.onrender.com",
+  "started": "2026-12-27T21:34:04.827Z",
+  "browser": "Edge 159.0.4402.78",
+  "checks": [
+    {
+      "name": "Homepage and database health",
+      "status": 200
+    },
+    {
+      "name": "Registration, secure session and starting balance",
+      "cash": 1000,
+      "orders": 0
+    },
+    {
+      "name": "Logout, API denial and private portfolio redirect",
+      "api": 401
+    },
+    {
+      "name": "Login returns to the portfolio"
+    },
+    {
+      "name": "Nine shares blocked above budget"
+    },
+    {
+      "name": "First simulated purchase",
+      "symbol": "NVDA",
+      "quantity": 2,
+      "cost": 240,
+      "cash": 760
+    },
+    {
+      "name": "Second simulated purchase",
+      "symbol": "AAPL",
+      "quantity": 1,
+      "cost": 150,
+      "cash": 610
+    },
+    {
+      "name": "Both orders persisted after signing in again",
+      "cash": 610,
+      "invested": 390,
+      "total": 1000
+    },
+    {
+      "name": "Final sign-out and private API denial",
+      "api": 401
+    }
+  ],
+  "finished": "2026-12-27T21:34:12.691Z"
+}
