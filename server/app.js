@@ -29,6 +29,15 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     if (req.method==='POST' && (!req.body || Array.isArray(req.body))) throw problem(400,'Enter the required fields.');
     next();
   });
+  app.get('/healthz',async (req,res)=>{
+    res.set('Cache-Control','no-store');
+    try {
+      await db.query('SELECT 1');
+      res.json({ok:true});
+    } catch {
+      res.status(503).json({ok:false});
+    }
+  });
   authentication(app,db,{secure,sessionMinutes});
   portfolioRoutes(app,db);
   app.get('/api/stocks',(req,res)=>res.json(stocks));

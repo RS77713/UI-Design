@@ -14,7 +14,7 @@ The full-stack app lives at the root of branch `stockstart-fullstack` in `RS7771
 
 1. Create a dedicated Render Postgres database and a Node Web Service in the same region and workspace. Select `stockstart-fullstack` in the Web Service and leave the root directory blank.
 2. Set the build command to `npm ci --omit=dev` and the start command to `npm start`. The Node version range is in `package.json`.
-3. Set `NODE_ENV=production` and `HOST=0.0.0.0`. Set `DATABASE_URL` privately in Render to the database's Internal Database URL. Never commit it. The server uses Render's `PORT` and `RENDER_EXTERNAL_URL` automatically. Leave `APP_ORIGIN` unset unless using a custom HTTPS domain.
+3. Set `NODE_ENV=production` and set `DATABASE_URL` privately in Render to the database's Internal Database URL. Never commit it. On Render the server always listens on `0.0.0.0` using the assigned `PORT`. No manual HOST or PORT is needed. Leave `APP_ORIGIN` unset to use `RENDER_EXTERNAL_URL` unless using a custom HTTPS domain. For an HTTP health check use `/healthz`, which also tests database connectivity.
 4. Deploy. The app creates its tables on startup. Visit the new public URL, register a practice account, buy two NVIDIA shares, sign out, then sign in again to check that both shares and $760 cash remain.
 
 See [Render Postgres connections](https://render.com/docs/postgresql-creating-connecting) and [Web Services](https://render.com/docs/web-services).

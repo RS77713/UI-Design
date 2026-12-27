@@ -22,6 +22,11 @@ before(async()=>{
   base='http://127.0.0.1:'+server.address().port;
 });
 after(async()=>{server?.close();await db?.close();});
+test('health endpoint checks the database without a user session',async()=>{
+  const response=await fetch(base+'/healthz');
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ok:true});
+});
 test('public HTML, metadata, sitemaps and private route redirects',async()=>{
   for(const path of ['/portfolio','/alerts']){
     const res=await fetch(base+path,{redirect:'manual'});
