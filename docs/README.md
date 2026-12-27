@@ -11,3 +11,5 @@ Open the three Lighthouse HTML files locally to inspect individual diagnostics. 
 `lessons.json` contains a separate guest check of opt-in and withdrawal on the live service. Run `node test/live-lessons.js` to repeat it. The account walkthrough requires explicit opt-in and creates one synthetic account per run. See the project README for details.
 
 See [owner pilot notes](live/owner-pilot.md) for what the project owner demonstrated during the remote session.
+
+See [simulator evidence](simulators/README.md) for the later cross-browser tests. The timestamps in the JSON files use UTC. Local dates in the report use Riga time.

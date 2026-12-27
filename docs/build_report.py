@@ -265,7 +265,7 @@ h('Automated test on the public site')
 p('A synthetic account started with $1,000. Signing out returned HTTP 401 on the private API and redirected Portfolio to sign-in. After login, the form blocked nine NVIDIA shares. Two shares cost $240. One Apple share cost a further $150.')
 p('After another logout and login, the order history matched both purchases. The page and API agreed on $610 cash and $390 invested. The test ended by signing out and confirming that private access was denied.')
 start('06    Performance and testing     /     MO2','Live browser measurements')
-p('Lighthouse 13.9.1 audited the Render home page in headless Edge on 27 December 2026 (Chrome for Developers, 2025). Each size used a fresh guest session at scale factor one without added throttling. The two narrower sizes used mobile emulation.')
+p('On 27 December 2026 Lighthouse 13.9.1 tested the live home page in Edge (Chrome for Developers, 2025). Each size used a new guest session without throttling. The two narrower sizes used mobile emulation.')
 measure=json.loads((live/'measurements.json').read_text())
 assert len(measure)==3 and all(m['url']==site+'/' for m in measure)
 rows=[['Viewport','Performance','SEO','Accessibility','Practices','LCP','CLS']]
@@ -273,15 +273,20 @@ for m in measure:
     rows.append([str(m['width'])+' × '+str(m['height'])]+[str(m['scores'][k]) for k in ['performance','seo','accessibility','best-practices']]+[str(m['lcpMs'])+' ms',str(m['cls'])])
 table([86,88,43,86,66,74],rows,sz=10,pad=8)
 cap('Table 1. Scores out of 100. Practices means Best Practices. LCP measures when the largest visible content appears. CLS measures unexpected layout movement.')
-p('The largest element appeared 367 ms later on the phone than on desktop. Layout stayed stable. All runs flagged the back/forward cache and network dependency tree. One run per size cannot predict performance on slower networks or establish WCAG conformance.')
-h('Live cookie preferences')
-p('A separate tablet session reopened lesson two after opting in. Withdrawing permission removed the lesson cookie. Following the same link from Home then opened lesson one.')
-h('Local regression tests at four sizes')
-p('Local Playwright runs added 320 × 640 to the three sizes above. The script checked lesson-cookie deletion, empty search recovery, watchlist changes and keyboard focus in the purchase dialog.')
-p('The form blocked zero shares and negative targets. A $130 target could be saved and paused. Moving the disposable session expiry into the past redirected the next private visit to sign-in.')
-p('Raising the navigation minimum from about 41 to 46 pixels resolved the tablet failure. All four sizes passed navigation and sampled overflow checks. On phones, links started in the bottom fifth and confirmation stayed in the lower half.')
-h('Fifteen automated checks')
-p('All fifteen local tests passed. Coverage included account isolation, password storage, concurrent purchases, rollback, duplicate handling, database reopening, provider errors and Render configuration.')
+p('Phone LCP was 367 ms slower than desktop. All runs flagged the back/forward cache and network dependency tree. Scores describe one run per size and cannot establish WCAG conformance.')
+h('Simulator tests on the deployed site')
+cases=[('android','Android 16 emulator','Chrome'),('iphone','iPhone 13 profile','WebKit'),('tablet','iPad Mini profile','WebKit'),('compact','Galaxy S9+ profile','Edge'),('desktop','Desktop','Edge')]
+rows=[['Test environment','Browser','CSS pixels','Journey']]
+for key,label,engine in cases:
+    run=json.loads((docs/'simulators'/(key+'.json')).read_text())
+    assert run['passed'] and run['site']==site
+    size=run['checks'][0]
+    rows.append([label,engine,str(size['w'])+' × '+str(size['h']),'Passed'])
+table([158,105,117],rows,sz=10,pad=4,lh=13)
+p('On 28 December 2026 each session covered charts, navigation, lesson consent, registration, rejected quantities, two NVIDIA shares, a paused alert and signing back in. Three mobile profiles also passed landscape checks. Initial HTTP 503 responses cleared on retry.')
+p('The Android quantity stepper timed out once. The retry passed with the keyboard dismissed. The iPhone and iPad profiles emulate web layouts on Windows. Physical reach and beginner comprehension still need observation.')
+h('Local regression checks')
+p('All fifteen tests passed, including session expiry, account isolation and rollback. Earlier keyboard and overflow checks included 320 × 640. Increasing the tablet navigation height to 46 pixels resolved the original target size failure.')
 
 start('06    Usability study     /     07    Conclusions','What the owner pilot showed')
 p('On 27 December 2026 the project owner tried the deployed site with a fresh account. The remote pilot used task prompts, written replies and screenshots. Prior familiarity limits generalisation to beginners. No timings or confidence ratings were collected.')

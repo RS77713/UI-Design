@@ -1,0 +1,39 @@
+{
+  "site": "https://stockstart-app-rhut.onrender.com",
+  "profile": "Android emulator",
+  "engine": "Android emulator",
+  "date": "2026-12-27T22:50:26.732Z",
+  "checks": [
+    {
+      "step": "Dashboard, chart, navigation targets and width",
+      "w": 411,
+      "h": 810,
+      "x": 411
+    },
+    {
+      "step": "Lesson opt-in and withdrawal"
+    },
+    {
+      "step": "Search recovery, NVIDIA detail and SVG chart"
+    },
+    {
+      "step": "Registered and returned to company with $1,000"
+    },
+    {
+      "step": "Invalid quantities blocked and two NVDA shares purchased",
+      "cash": 760,
+      "invested": 240,
+      "total": 1000
+    },
+    {
+      "step": "Watchlist and paused $130 alert"
+    },
+    {
+      "step": "Protected redirect, sign-in, purchase and alert persistence, sign-out"
+    }
+  ],
+  "androidRelease": "16",
+  "screen": "Physical size: 1080x2400",
+  "browserVersion": "134.0.6998.135",
+  "passed": true
+}
