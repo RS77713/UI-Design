@@ -10,6 +10,9 @@ import DiscoverScreen from './src/screens/DiscoverScreen';
 import PortfolioScreen from './src/screens/PortfolioScreen';
 import AlertsScreen from './src/screens/AlertsScreen';
 import { PrimaryButton } from './src/components/Common';
+import { categoryOf } from './src/data/marketData';
+import ProfileScreen from './src/screens/ProfileScreen';
+import ToolsScreen from './src/screens/ToolsScreen';
 import { colors } from './src/theme';
 
 const origin=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='android'?'http://10.0.2.2:4400':'http://127.0.0.1:4400')).replace(/\/$/,'');
@@ -67,8 +70,10 @@ function Shell(){
   }
   function save(path,data,message,destination){
     return run(async()=>{
-      if(path==='buy'){
-        const key=data.symbol+'-'+data.shares;
+      if(path==='buy'||path==='sell'){
+        const key=path+'-'+data.symbol+'-'+data.shares+'-'+selected.price+'-'+user.profile.revision;
+        data.expectedPrice=selected.price;
+        data.expectedRevision=user.profile.revision;
         if(order.current?.key!==key)order.current={key,...await api('order-reference',token.current)};
         data.requestId=order.current.requestId;
       }
@@ -80,12 +85,14 @@ function Shell(){
       Alert.alert('Practice account',message);
     });
   }
-  const watched=user?.watchlist.includes(selected?.symbol);
+  const stock=selected;
+  const watched=user?.watchlist.includes(stock?.symbol);
+  const openStock=symbol=>run(async()=>{order.current=null;setSelected(await api('instruments/'+encodeURIComponent(symbol),token.current));});
   const changeTab=t=>{setTab(t);run(refresh);};
   return <SafeAreaView style={styles.root}>
     <View style={styles.header}>
       <LogoMark/>
-      {user && <Pressable accessibilityRole="button" disabled={busy} onPress={()=>run(async()=>{await api('logout',token.current,{});reset();})}><Text style={styles.link}>Sign out</Text></Pressable>}
+      {user && <View style={styles.account}><Pressable accessibilityRole="button" onPress={()=>setTab('profile')}><Text style={styles.link}>Profile</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={()=>run(async()=>{await api('logout',token.current,{});reset();})}><Text style={styles.link}>Sign out</Text></Pressable></View>}
     </View>
     {!user?<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.auth}>
       <Text accessibilityRole="header" style={styles.heading}>{register?'Create account':'Sign in'}</Text>
@@ -98,18 +105,21 @@ function Shell(){
       <PrimaryButton secondary disabled={busy} label={register?'Back to sign in':'Create account'} onPress={()=>setRegister(!register)}/>
     </ScrollView>:<View style={styles.content}>
       {busy&&<Text accessibilityRole="alert" style={styles.copy}>Updating account…</Text>}
-      {tab==='home'&&<HomeScreen {...user} onOpenStock={setSelected} onChangeTab={changeTab}/>}
-      {tab==='discover'&&<DiscoverScreen onOpenStock={setSelected}/>}
-      {tab==='portfolio'&&<PortfolioScreen {...user} onChangeTab={changeTab}/>}
+      {tab==='home'&&<HomeScreen {...user} onOpenStock={openStock} onChangeTab={changeTab}/>}
+      {tab==='discover'&&<DiscoverScreen onOpenStock={openStock} onSearchMarket={query=>api('market/search?q='+encodeURIComponent(query),token.current)} onTools={()=>setTab('tools')}/>}
+      {tab==='tools'&&<ToolsScreen profile={user.profile} onBack={()=>setTab('discover')}/>}
+      {tab==='profile'&&<ProfileScreen profile={user.profile} busy={busy} onSave={profile=>save('profile',profile,'Broker profile saved','profile')} onBack={()=>setTab('home')}/>}
+      {tab==='portfolio'&&<PortfolioScreen {...user} onChangeTab={changeTab} onOpenStock={openStock}/>}
       {tab==='alerts'&&<AlertsScreen {...user} onChangeTab={changeTab}
         onToggle={id=>save('alerts/'+id,{action:user.alerts.find(a=>a.id===id).enabled?'disable':'enable'},'Alert updated')}
         onRemove={id=>Alert.alert('Remove this alert?',undefined,[{text:'Cancel'},{text:'Remove',onPress:()=>save('alerts/'+id,{action:'remove'},'Alert removed')}])}/>}
       <BottomNavigation activeTab={tab} onChange={changeTab}/>
       {selected&&<Modal transparent onRequestClose={()=>setSelected(null)} animationType="fade">
         <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':'height'}>
-          <StockDetailModal visible stock={selected} onClose={()=>setSelected(null)} isWatched={watched} cash={user.cash}
+          <StockDetailModal visible stock={stock} onClose={()=>setSelected(null)} isWatched={watched} cash={user.cash} owned={user.holdings.find(h=>h.symbol===stock.symbol)?.shares||0} position={user.holdings.find(h=>h.symbol===stock.symbol)} settings={user.profile[categoryOf(stock)]} busy={busy}
             onToggleWatchlist={symbol=>save('watchlist',{symbol,watching:!watched},'Watchlist updated')}
             onPracticeBuy={(symbol,shares)=>save('buy',{symbol,shares},'Purchase saved','portfolio')}
+            onPracticeSell={(symbol,shares)=>save('sell',{symbol,shares},'Sale saved','portfolio')}
             onCreateAlert={(symbol,target)=>save('alerts',{symbol,target},'Price alert saved','alerts')}/>
         </KeyboardAvoidingView>
       </Modal>}
@@ -120,6 +130,7 @@ export default function App(){
   return <SafeAreaProvider><StatusBar style="light"/><Shell/></SafeAreaProvider>;
 }
 const styles=StyleSheet.create({
+  account:{flexDirection:'row',gap:12,alignItems:'center'},
   root:{flex:1,backgroundColor:colors.canvas},
   content:{flex:1,paddingHorizontal:14,paddingTop:12,paddingBottom:72},
   header:{paddingHorizontal:16,paddingVertical:10,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},

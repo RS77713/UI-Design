@@ -5,20 +5,20 @@ import { TickerBadge } from '../components/StockRow';
 import { findStock } from '../data/marketData';
 import { colors } from '../theme';
 
-export default function AlertsScreen({ alerts, onToggle, onRemove, onChangeTab }) {
+export default function AlertsScreen({ alerts, instruments, onToggle, onRemove, onChangeTab }) {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <PageHeader eyebrow="PRICE ALERTS" title="Let the target come to you." copy="Targets are saved to your account. No external notifications are sent." />
       <View style={[commonStyles.card, styles.alertsCard]}>
         <SectionHeader title="Your alerts" actionLabel="Add from Discover" onAction={() => onChangeTab('discover')} />
         {alerts.length ? alerts.map((alert) => {
-          const stock = findStock(alert.symbol);
+          const stock = instruments[alert.symbol]||findStock(alert.symbol);
           return (
             <View key={alert.id} style={styles.alertRow}>
               <View style={styles.identity}>
                 <TickerBadge symbol={alert.symbol} />
                 <View style={styles.identityText}>
-                  <Text style={styles.symbol}>{alert.symbol}</Text>
+                  <Text style={styles.symbol}>{stock?.ticker||alert.symbol}</Text>
                   <Text style={styles.description}>Notify when price is {alert.direction} ${Number(alert.target).toFixed(2)}</Text>
                   {!!stock && <Text style={styles.current}>{!alert.enabled?'Paused':stock.price>alert.target?'Target exceeded':'Below or at target'} · ${stock.price.toFixed(2)}</Text>}
                 </View>

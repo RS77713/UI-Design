@@ -159,7 +159,7 @@ for(const key of selected){
     await click(btn('Add to watchlist'));
     await btn('Remove from watchlist').waitFor();
     await click(btn('Practice buy'));
-    const quantity=p.getByLabel('Whole shares');
+    const quantity=p.locator('#shares');
     await quantity.fill('0');
     assert.ok(await btn('Confirm practice buy').isDisabled());
     await quantity.fill('9');
@@ -168,20 +168,20 @@ for(const key of selected){
     assert.equal(await quantity.inputValue(),'1');
     assert.ok(await btn('One more share').isEnabled(),'stepper not enabled');
     await click(btn('One more share'));
-    assert.match(await p.locator('#estimate').innerText(),/240\.00.*760\.00/);
+    assert.match(await p.locator('#estimate').innerText(),/240\.00.*241\.00.*759\.00/);
     await bounds('buy');
     await show('review');
     await click(btn('Confirm practice buy'));
     await p.getByText('2 × NVDA',{exact:true}).waitFor();
     const portfolio=async()=>{
       const body=await p.locator('main').innerText();
-      for(const field of ['$760.00','$240.00','$1,000.00','2 × NVDA'])assert.ok(body.includes(field),field);
+      for(const field of ['$759.00','$240.00','$999.00','2 × NVDA'])assert.ok(body.includes(field),field);
       assert.equal(await p.getByText('2 × NVDA',{exact:true}).count(),1);
       await bounds('portfolio');
     };
     await portfolio();
     await show('purchase');
-    pass('Invalid quantities blocked and two NVDA shares purchased',{cash:760,invested:240,total:1000});
+    pass('Invalid quantities blocked and two NVDA shares purchased',{cash:759,invested:240,total:999});
     await click(nav('Home'));
     await click(p.locator('[data-company] a').first());
     await btn('Remove from watchlist').waitFor();

@@ -69,4 +69,14 @@ export const stocks = [
   },
 ];
 
-export const findStock = (symbol) => stocks.find((item) => item.symbol === symbol);
+export const practiceContracts = [
+  {symbol:'SIM-FUT',name:'Practice index future',sector:'Futures',category:'futures',price:250,change:1.2,
+    description:'Educational futures example using one dollar per point. There is no expiry, exchange contract, funding charge or automatic liquidation.',
+    points:[46,48,47,51,53,52,55,57,56,60,61,64],marketCap:'Not applicable',pe:'Not applicable'},
+  {symbol:'SIM-IDX',name:'Practice market index',sector:'Indices',category:'indices',price:500,change:-0.8,
+    description:'Educational index contract using one dollar per point. An index is a benchmark, and this position is a simulated contract.',
+    points:[64,66,63,61,63,58,56,57,54,51,52,49],marketCap:'Not applicable',pe:'Not applicable'}
+];
+export const demoInstruments=[...stocks,...practiceContracts];
+export const findStock = (symbol) => demoInstruments.find((item) => item.symbol === symbol);
+export const categoryOf = stock=>stock?.category || 'stocks';

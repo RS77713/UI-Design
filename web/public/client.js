@@ -1,3 +1,5 @@
+import { compareStocks, estimateTrade, priceScenario, splitScenario } from '/shared/trading.js';
+import { findStock } from '/shared/marketData.js';
 const $ = selector => document.querySelector(selector);
 const statusBox = $('#status');
 function flash(text) {
@@ -48,53 +50,76 @@ document.querySelectorAll('[data-open]').forEach(button=>button.onclick=()=>{
 document.querySelectorAll('[data-close]').forEach(button=>button.onclick=()=>button.closest('dialog').close());
 
 if ($('#search')) {
-  const search=$('#search'), sector=$('#sector');
+  const search=$('#search'), sector=$('#sector'), movement=$('#movement'), sort=$('#sort');
   const filter=()=>{
     let n=0;
-    for (const row of document.querySelectorAll('[data-company]')) {
+    const rows=[...document.querySelectorAll('[data-company]')].sort((a,b)=>compareStocks(findStock(a.dataset.symbol),findStock(b.dataset.symbol),sort.value));
+    for (const row of rows) {
+      const stock=findStock(row.dataset.symbol);
+      row.parentElement.append(row);
       row.hidden = !row.dataset.company.toLowerCase().includes(search.value.trim().toLowerCase()) ||
-        Boolean(sector.value && row.dataset.sector!==sector.value);
+        Boolean(sector.value && row.dataset.sector!==sector.value) ||
+        (movement.value==='up' && stock.change<=0) || (movement.value==='down' && stock.change>=0);
       if (!row.hidden) n++;
     }
     $('#count').textContent=n?(n===1?'1 company':n+' companies'):'No matches. Try another name or sector.';
-    $('#clear').hidden=!sector.value&&!search.value;
+    $('#clear').hidden=!sector.value&&!search.value&&!movement.value&&!sort.value;
   };
-  search.oninput=sector.onchange=filter;
-  $('#clear').onclick=()=>{ search.value=sector.value='';filter();search.focus(); };
+  search.oninput=sector.onchange=movement.onchange=sort.onchange=filter;
+  $('#clear').onclick=()=>{ search.value=sector.value=movement.value=sort.value='';filter();search.focus(); };
   filter();
 }
-const input=$('[name=shares]');
-if (input) {
-  const cash=Number(input.dataset.cash);
-  const price=Number(input.dataset.price);
-  const limit=Math.floor(cash/price);
-  const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-  const less=$('[data-step="-1"]'),more=$('[data-step="1"]');
-  const submit=input.form.querySelector('[type=submit]');
+const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+for (const input of document.querySelectorAll('[name=shares]')) {
+  const {cash,price,owned,side,leverage,flat,percent,perUnit,margin,entryCost}=input.dataset;
+  const settings={leverage:Number(leverage),flat:Number(flat),percent:Number(percent),perUnit:Number(perUnit)};
+  const position={shares:Number(owned),margin:Number(margin),entryCost:Number(entryCost)};
+  const buy=side==='buy';
+  const form=input.form;
+  const less=form.querySelector('[data-step="-1"]'),more=form.querySelector('[data-step="1"]');
+  const submit=form.querySelector('[type=submit]');
+  const estimate=form.querySelector('output');
   const update=()=>{
-    const n=input.valueAsNumber, cost=n*price;
-    const valid=input.validity.valid && n<=limit;
-    const estimate=$('#estimate');
+    const n=input.valueAsNumber;
+    const result=estimateTrade(side,n,Number(price),Number(cash),Number(owned),settings,position);
+    const valid=input.validity.valid && result.valid;
     input.setAttribute('aria-invalid',String(!valid));
-    if(valid){
-      estimate.textContent='Estimated cost '+fmt.format(cost)+' · Cash left '+fmt.format(cash-cost);
-    }else{
-      estimate.textContent=!limit?'You do not have enough practice cash for one share.':
-        'Enter a whole number from 1 to '+limit+' for your available cash.';
-    }
-    less.disabled=!limit || n<=1;
-    more.disabled=!limit || n>=limit;
-    submit.disabled=!valid || input.form.getAttribute('aria-busy')==='true';
+    estimate.textContent=valid ? (buy?'Share cost ':'Gross proceeds ')+fmt.format(result.gross)+' · Commission '+fmt.format(result.fee)+(buy&&settings.leverage>1?' · Margin '+fmt.format(result.margin):(!buy&&(result.margin!==result.gross||result.profit!==0)?' · Margin released '+fmt.format(result.margin)+' · P/L '+fmt.format(result.profit):''))+' · '+(buy?'Total cost ':'Net proceeds ')+fmt.format(result.net)+' · Cash '+(buy?'left ':'after sale ')+fmt.format(result.cashAfter):
+      !result.limit ? (buy?'Insufficient practice cash including commission.':'You have no units to sell.'):'Enter a whole number from 1 to '+result.limit+'.';
+    less.disabled=!result.limit||n<=1;
+    more.disabled=!result.limit||n>=result.limit;
+    submit.disabled=!valid||form.getAttribute('aria-busy')==='true';
+    return result.limit;
   };
-  for(const button of [less,more]) button.onclick=()=>{
+  for (const button of [less,more]) button.onclick=()=>{
     const current=Number.isSafeInteger(input.valueAsNumber)?input.valueAsNumber:0;
-    input.value=String(Math.min(limit,Math.max(1,current+Number(button.dataset.step))));
+    input.value=String(Math.min(update(),Math.max(1,current+Number(button.dataset.step))));
     update();
     if(button.disabled)input.focus();
   };
   input.oninput=update;
   update();
 }
+const profit=$('#profit-calc');
+if(profit) profit.onsubmit=event=>{
+  event.preventDefault();
+  const data=Object.fromEntries(new FormData(profit));
+  const option=profit.elements.symbol.selectedOptions[0];
+  const settings={leverage:Number(option.dataset.leverage),flat:Number(option.dataset.flat),percent:Number(option.dataset.percent),perUnit:Number(option.dataset.perUnit)};
+  const result=priceScenario(data.symbol,Number(data.quantity),Number(data.future),settings,Number(option.dataset.price));
+  profit.querySelector('output').textContent=result?
+    'Purchase '+fmt.format(result.cost)+' · Margin '+fmt.format(result.margin)+' · Sale proceeds '+fmt.format(result.proceeds)+' · Net return '+fmt.format(result.gain)+' ('+result.percent.toFixed(2)+'%) · Break-even price '+fmt.format(result.breakEven):
+    'Check the company, quantity and hypothetical selling price.';
+};
+const split=$('#split-calc');
+if(split) split.onsubmit=event=>{
+  event.preventDefault();
+  const data=Object.fromEntries(new FormData(split));
+  const result=splitScenario(Number(data.price),Number(data.held),Number(data.old),Number(data.new));
+  split.querySelector('output').textContent=result?
+    'Shares after split '+Number(result.shares.toFixed(4))+' · New price '+fmt.format(result.price)+' · Holding value '+fmt.format(result.value):
+    'Enter positive values for price, holdings and split ratio.';
+};
 const target=$('[name=target]');
 if(target) target.oninput=()=>{
   const valid=target.validity.valid;
@@ -114,6 +139,36 @@ async function request(path,data) {
   if (!response.ok) throw new Error(result.error||'Try again later.');
   return result;
 }
+const marketButton=$('#search-market');
+if(marketButton){
+  const area=$('#market-results');
+  marketButton.onclick=async()=>{
+    const query=$('#search').value.trim();
+    if(!query){area.textContent='Enter a company name or ticker.';$('#search').focus();return;}
+    marketButton.disabled=true;
+    area.textContent='Searching US stocks…';
+    try{
+      const data=await request('/api/market/search?q='+encodeURIComponent(query));
+      area.textContent='';
+      const heading=document.createElement('h3');
+      heading.textContent=data.length?'Market search results':'No listed stocks found';
+      area.append(heading);
+      const results=document.createElement('ul');
+      results.className='stocks';
+      for(const item of data){
+        const li=document.createElement('li');
+        const a=document.createElement('a');
+        a.className='stock';
+        a.href='/market/'+encodeURIComponent(item.ticker.toLowerCase());
+        const label=document.createElement('span'),symbol=document.createElement('b'),name=document.createElement('small');
+        symbol.textContent=item.ticker;name.textContent=item.name;
+        label.append(symbol,name);a.append(label);li.append(a);results.append(li);
+      }
+      area.append(results);
+    }catch(error){area.textContent=error.message||'Market search could not be completed.';}
+    finally{marketButton.disabled=false;}
+  };
+}
 for (const form of document.querySelectorAll('form[data-api]')) {
   const error=document.createElement('p');
   error.role='alert';
@@ -123,16 +178,26 @@ for (const form of document.querySelectorAll('form[data-api]')) {
     if (form.getAttribute('aria-busy')==='true') return;
     const fields=Object.fromEntries(new FormData(form,event.submitter));
     if (fields.action==='remove' && !confirm('Remove this price alert?')) return;
-    for (const key of ['target','shares']) if (key in fields) fields[key]=Number(fields[key]);
+    for (const key of ['target','shares','expectedPrice','expectedRevision']) if (key in fields) fields[key]=Number(fields[key]);
+    if(form.dataset.api==='/api/profile'){
+      for(const category of ['stocks','futures','indices']){
+        fields[category]={};
+        for(const key of ['leverage','flat','percent','perUnit']){
+          fields[category][key]=Number(fields[category+'.'+key]);
+          delete fields[category+'.'+key];
+        }
+      }
+    }
     if ('watching' in fields) fields.watching=fields.watching==='true';
     form.setAttribute('aria-busy','true');
     error.textContent='';
     const button=event.submitter, label=button?.textContent;
     if(button) {button.disabled=true;button.textContent='Saving…';}
     try {
-      await request(form.dataset.api,fields);
+      const result=await request(form.dataset.api,fields);
       flash(form.dataset.api==='/api/buy'?
-        'Bought '+fields.shares+' × '+fields.symbol+' with practice cash.':form.dataset.message);
+        'Bought '+fields.shares+' × '+fields.symbol.replace(/^MKT:/,'')+' with practice cash. Commission '+fmt.format(result.fee)+'.':form.dataset.api==='/api/sell'?
+        'Sold '+fields.shares+' × '+fields.symbol.replace(/^MKT:/,'')+'. Commission '+fmt.format(result.fee)+'.':form.dataset.message);
       location.replace(form.getAttribute('action')||location.pathname);
     } catch (e) {
       error.textContent=e.name==='Error'?e.message:'Connection interrupted. Check your saved activity before retrying.';

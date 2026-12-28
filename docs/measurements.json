@@ -10,7 +10,7 @@
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 267,
+    "lcpMs": 343,
     "cls": 0,
     "failures": [
       "bf-cache",
@@ -28,7 +28,7 @@
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 229,
+    "lcpMs": 219,
     "cls": 0,
     "failures": [
       "bf-cache",
@@ -46,7 +46,7 @@
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 93,
+    "lcpMs": 195,
     "cls": 0,
     "failures": [
       "bf-cache",

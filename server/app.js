@@ -1,13 +1,15 @@
 import express from 'express';
 import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import { fileURLToPath } from 'node:url';
 import { authentication, problem } from './auth.js';
 import { portfolioRoutes } from './portfolio.js';
-import { quote,exchange } from './market.js';
+import { createMarket } from './instruments.js';
+import { quote,exchange,search } from './market.js';
 import { findStock, stocks } from '../src/data/marketData.js';
 import { pages } from '../web/pages.js';
 
-export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange}, proxy=false }){
+export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange,search}, proxy=false }){
   const app = express();
   const secure = origin.startsWith('https://');
   if (proxy) app.set('trust proxy',1);
@@ -17,6 +19,7 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     'default-src':["'self'"],'style-src':["'self'"],'frame-ancestors':["'none'"],
     'upgrade-insecure-requests':secure?[]:null
   }}}));
+  app.use('/shared',express.static(fileURLToPath(new URL('../src/data',import.meta.url)),{maxAge:'1h'}));
   app.use('/assets',express.static(fileURLToPath(new URL('../web/public',import.meta.url)),{maxAge:'1h'}));
   app.use('/api', (req,res,next)=>{
     if (!['GET','HEAD'].includes(req.method)) {
@@ -39,7 +42,16 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     }
   });
   authentication(app,db,{secure,sessionMinutes});
-  portfolioRoutes(app,db);
+  const market=createMarket(db,provider,apiKey);
+  portfolioRoutes(app,db,market);
+  app.get('/api/market/search',rateLimit({windowMs:60000,limit:30,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
+    res.json(await market.search(req.query.q));
+  });
+  app.get('/api/instruments/:symbol',rateLimit({windowMs:60000,limit:60,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
+    const stock=await market.instrument(req.params.symbol,{allowStale:true});
+    if(!stock)throw problem(404,'Unknown instrument.');
+    res.json(stock);
+  });
   app.get('/api/stocks',(req,res)=>res.json(stocks));
   app.get('/api/exchange',async (req,res)=>{
     try { res.json(await provider.exchange()); }
@@ -53,7 +65,7 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     catch { throw problem(503,'Market quote unavailable. Your practice price is unchanged.'); }
   });
   app.use('/api',(req,res)=>res.status(404).json({error:'Unknown request.'}));
-  pages(app,db,origin,Boolean(apiKey));
+  pages(app,db,origin,Boolean(apiKey),market);
   app.use((err,req,res,next)=>{
     const status=err.publicStatus || (err.type==='entity.too.large'?413:err.type==='entity.parse.failed'?400:500);
     if(status===500) console.error('Request error',err.name,err.code);

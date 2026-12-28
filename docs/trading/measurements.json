@@ -1,0 +1,56 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "version": "13.9.1",
+    "session": "Fresh guest, local Home, no throttling",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 343,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "version": "13.9.1",
+    "session": "Fresh guest, local Home, no throttling",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 219,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "version": "13.9.1",
+    "session": "Fresh guest, local Home, no throttling",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 195,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  }
+]

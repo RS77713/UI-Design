@@ -3,24 +3,25 @@ import { View, Text, Pressable, TextInput, ScrollView, StyleSheet, useWindowDime
 import { TickerBadge } from './StockRow';
 import MiniChart from './MiniChart';
 import { PrimaryButton } from './Common';
+import { estimateTrade } from '../data/trading';
 import { colors, shadow } from '../theme';
 
-export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, onPracticeBuy, onCreateAlert }) {
+export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, owned, position, settings, busy, onPracticeBuy, onPracticeSell, onCreateAlert }) {
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState('overview');
   const [sharesText, setSharesText] = useState('1');
   const [targetText, setTargetText] = useState('');
   const shares = Math.max(0, Number(sharesText) || 0);
-  const cost = stock ? shares * stock.price : 0;
-  const canBuy = Number.isSafeInteger(shares) && shares > 0 && cost <= cash;
+  const trade = stock ? estimateTrade(mode,shares,stock.price,cash,owned,settings,position) : null;
+  const selling=mode==='sell';
   const target = targetText.replace(',', '.');
   const validTarget = /^\d+(\.\d{1,2})?$/.test(target) && Number(target)>0 && Number(target)<=1000000;
 
   const explanation = useMemo(() => {
     if (!stock) return '';
     return stock.change >= 0
-      ? 'The demo price is higher than the previous reference point.'
-      : 'The demo price is lower than the previous reference point.';
+      ? 'The reference price is higher than the previous reference point.'
+      : 'The reference price is lower than the previous reference point.';
   }, [stock]);
 
   if (!stock || !visible) return null;
@@ -37,10 +38,10 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
       <Pressable onPress={() => {}} style={[styles.sheet, width < 620 && styles.sheetMobile, shadow]}>
           <View style={styles.header}>
             <View style={styles.identity}>
-              <TickerBadge symbol={stock.symbol} large />
+              <TickerBadge symbol={stock.ticker||stock.symbol} large />
               <View>
-                <Text style={styles.symbol}>{stock.symbol}</Text>
-                <Text style={styles.name}>{stock.name} · {stock.sector}</Text>
+                <Text style={styles.symbol}>{stock.ticker||stock.symbol}</Text>
+                <Text style={styles.name}>{stock.name} Â· {stock.sector}</Text>
               </View>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close company details" onPress={close} style={styles.closeButton}>
@@ -52,25 +53,26 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
             <View style={styles.quoteRow}>
               <View>
                 <Text style={styles.price}>${stock.price.toFixed(2)}</Text>
-                <Text style={[styles.change, { color: stock.change >= 0 ? colors.positive : colors.negative }]}>{stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}% demo move</Text>
+                <Text style={[styles.change, { color: stock.change >= 0 ? colors.positive : colors.negative }]}>{stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}% reference move</Text>
               </View>
-              <MiniChart points={stock.points} width={Math.max(46,Math.min(160,width-260))} height={72} negative={stock.change < 0} />
+              {stock.points&&<MiniChart points={stock.points} width={Math.max(46,Math.min(160,width-260))} height={72} negative={stock.change < 0} />}
             </View>
 
-            <Text style={styles.explanation}>{explanation}</Text>
+            <Text style={styles.explanation}>{stock.source==='market'?'Finnhub quote: '+new Date(stock.date).toLocaleString():explanation}</Text>
+            {stock.stale&&<Text style={styles.error}>Last saved price. Trading requires a new quote.</Text>}
             <View style={styles.metrics}>
-              <View style={styles.metric}><Text style={styles.metricLabel}>Company value</Text><Text style={styles.metricValue}>{stock.marketCap}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
-              <View style={styles.metric}><Text style={styles.metricLabel}>P/E ratio</Text><Text style={styles.metricValue}>{stock.pe}</Text><Text style={styles.metricHint}>Price compared with earnings</Text></View>
+              <View style={styles.metric}><Text style={styles.metricLabel}>Company value</Text><Text style={styles.metricValue}>{stock.marketCap||'Unavailable'}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
+              <View style={styles.metric}><Text style={styles.metricLabel}>P/E ratio</Text><Text style={styles.metricValue}>{stock.pe||'Unavailable'}</Text><Text style={styles.metricHint}>Price compared with earnings</Text></View>
             </View>
             <View style={styles.summaryBox}>
               <Text style={styles.summaryTitle}>In simple terms</Text>
-              <Text style={styles.summaryCopy}>{stock.description} These figures are static examples for UX demonstration and must not be used for investment decisions.</Text>
+              <Text style={styles.summaryCopy}>{stock.description} All trades use simulated money.</Text>
             </View>
 
             <View style={styles.modeTabs}>
-              {['overview', 'buy', 'alert'].map((item) => (
+              {(owned?['overview','buy','sell','alert']:['overview','buy','alert']).map((item) => (
                 <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:item===mode}} onPress={() => setMode(item)} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
-                  <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
+                  <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'sell' ? 'Practice sell' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
                 </Pressable>
               ))}
             </View>
@@ -82,15 +84,16 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
               </View>
             )}
 
-            {mode === 'buy' && (
+            {(mode === 'buy'||selling) && (
               <View style={styles.actionPanel}>
-                <Text style={styles.actionTitle}>Practise with simulated money</Text>
-                <Text style={styles.actionCopy}>Available demo cash: ${cash.toFixed(2)}</Text>
-                <Text style={styles.inputLabel}>Whole shares</Text>
-                <TextInput value={sharesText} onChangeText={setSharesText} keyboardType="decimal-pad" style={styles.input} accessibilityLabel="Number of practice shares" />
-                <View style={styles.reviewRow}><Text style={styles.reviewLabel}>Estimated demo cost</Text><Text style={styles.reviewValue}>${cost.toFixed(2)}</Text></View>
-                {!canBuy && <Text style={styles.error}>Enter a whole share amount that fits the simulated cash balance.</Text>}
-                <PrimaryButton label={`Confirm practice buy`} disabled={!canBuy} onPress={() => { onPracticeBuy(stock.symbol, shares); setSharesText('1'); setMode('overview'); }} />
+                <Text style={styles.actionTitle}>{selling?'Sell practice units':'Buy practice units'}</Text>
+                <Text style={styles.actionCopy}>{selling?owned+' units owned':'Available demo cash: $'+cash.toFixed(2)}</Text>
+                <Text style={styles.actionCopy}>{settings.leverage}:1 leverage for new positions</Text><Text style={styles.inputLabel}>Whole units</Text>
+                <TextInput value={sharesText} onChangeText={setSharesText} keyboardType="number-pad" style={styles.input} accessibilityLabel="Number of practice shares" />
+                <View style={styles.reviewRow}><Text style={styles.reviewLabel}>{selling?'Gross proceeds':'Share cost'}</Text><Text style={styles.reviewValue}>${trade.gross.toFixed(2)}</Text></View>
+                <Text style={styles.actionCopy}>Commission ${trade.fee.toFixed(2)} · Margin ${trade.margin.toFixed(2)} · {selling?'Net proceeds':'Total cost'} ${trade.net.toFixed(2)} · Cash after ${trade.cashAfter.toFixed(2)}</Text>
+                {!trade.valid && <Text style={styles.error}>Enter a whole share amount within your {selling?'holding':'available cash including commission'}.</Text>}
+                <PrimaryButton label={`Confirm practice ${mode}`} disabled={!trade.valid||busy||stock.stale} onPress={() => (selling?onPracticeSell:onPracticeBuy)(stock.symbol,shares)} />
               </View>
             )}
 

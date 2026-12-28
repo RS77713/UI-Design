@@ -6,6 +6,7 @@ import { connect,one } from '../server/db.js';
 import { createApp } from '../server/app.js';
 
 let db,server,base,first,second;
+let marketPrice=100;
 const origin='https://practice.example';
 const credentials={ email:'practice@example.test', password:randomUUID() };
 const api=(path,data,cookie='',headers={})=>fetch(base+'/api/'+path,{
@@ -16,7 +17,9 @@ const getMe=async cookie=>(await api('me',null,cookie)).json();
 const session=response=>response.headers.get('set-cookie').split(';')[0];
 before(async()=>{
   db=await connect({directory:'memory://'});
-  const provider={exchange:async()=>({date:'2026-01-01',rate:.92}),quote:async()=>{throw new Error('offline');}};
+  const provider={exchange:async()=>({date:'2026-01-01',rate:.92}),
+    search:async()=>[{symbol:'AMD',description:'Advanced Micro Devices',type:'Common Stock'},{symbol:'AMD.X',description:'Unsupported',type:'Crypto'}],
+    quote:async symbol=>{if(symbol==='AMD')return {price:marketPrice,date:'2026-12-28T15:00:00Z',change:2};throw new Error('offline');}};
   server=createApp(db,{origin,apiKey:'test-only',provider}).listen(0,'127.0.0.1');
   await once(server,'listening');
   base='http://127.0.0.1:'+server.address().port;
@@ -28,7 +31,7 @@ test('health endpoint checks the database without a user session',async()=>{
   assert.deepEqual(await response.json(),{ok:true});
 });
 test('public HTML, metadata, sitemaps and private route redirects',async()=>{
-  for(const path of ['/portfolio','/alerts']){
+  for(const path of ['/portfolio','/alerts','/profile']){
     const res=await fetch(base+path,{redirect:'manual'});
     assert.equal(res.status,302);
     assert.equal(res.headers.get('location'),'/login?next='+path);
@@ -43,7 +46,7 @@ test('public HTML, metadata, sitemaps and private route redirects',async()=>{
     assert.equal(html.match(/<h1>/g).length,1);
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
   }
-  assert.equal(titles.size,11);
+  assert.equal(titles.size,14);
   assert.match(await (await fetch(base+'/robots.txt')).text(),/Sitemap/);
 });
 test('password rules and origin checks',async()=>{
@@ -81,7 +84,7 @@ test('practice purchases use server price, reject invalid quantities and ignore 
   for (const shares of [-1,0,1.5,'1']) assert.equal((await api('buy',{...order,shares},first)).status,400);
   const results=await Promise.all([api('buy',order,first),api('buy',order,first)]);
   assert.deepEqual(results.map(r=>r.status),[200,200]);
-  assert.equal((await getMe(first)).cash,700);
+  assert.equal((await getMe(first)).cash,699);
   assert.equal((await getMe(first)).trades.length,1);
   assert.equal((await getMe(second)).cash,1000);
 });
@@ -89,8 +92,80 @@ test('concurrent purchases cannot overdraw cash and refused orders roll back',as
   const orders=await Promise.all([1,2].map(()=>api('buy',{symbol:'MSFT',shares:2,requestId:randomUUID()},first)));
   assert.deepEqual(orders.map(r=>r.status).sort(),[200,409]);
   const data=await getMe(first);
-  assert.equal(data.cash,100);
+  assert.equal(data.cash,98);
   assert.equal(data.trades.length,2);
+});
+test('selling charges commission and prevents duplicate or concurrent overselling',async()=>{
+  const order={symbol:'AAPL',shares:1,requestId:randomUUID()};
+  assert.equal((await api('sell',order,second)).status,409);
+  assert.equal((await api('sell',{...order,shares:3},first)).status,409);
+  assert.deepEqual((await Promise.all([api('sell',order,first),api('sell',order,first)])).map(r=>r.status),[200,200]);
+  assert.equal((await getMe(first)).cash,247);
+  const two=await Promise.all([1,2].map(()=>api('sell',{...order,requestId:randomUUID()},first)));
+  assert.deepEqual(two.map(r=>r.status).sort(),[200,409]);
+  const data=await getMe(first);
+  assert.equal(data.cash,396);
+  assert.equal(data.feesPaid,4);
+  assert.equal(data.holdings.some(h=>h.symbol==='AAPL'),false);
+  assert.equal(data.trades.filter(t=>t.side==='sell').length,2);
+  assert.equal((await api('buy',order,first)).status,409);
+});
+test('broker profile controls margin and commissions by category and keeps other accounts private',async()=>{
+  const profile=await (await api('profile',null,second)).json();
+  assert.equal(profile.stocks.leverage,1);
+  profile.broker='Example broker';
+  profile.stocks={leverage:2,flat:2,percent:1,perUnit:.25};
+  profile.futures={leverage:5,flat:3,percent:0,perUnit:0};
+  profile.indices={leverage:10,flat:0,percent:1,perUnit:0};
+  assert.equal((await api('profile',{...profile,stocks:{...profile.stocks,leverage:0}},second)).status,400);
+  const updated=await (await api('profile',profile,second)).json();
+  assert.equal(updated.futures.leverage,5);
+  assert.equal((await (await api('profile',null,first)).json()).stocks.leverage,1);
+  const market=await (await api('market/search?q=AMD')).json();
+  assert.deepEqual(market,[{id:'MKT:AMD',ticker:'AMD',name:'Advanced Micro Devices'}]);
+  const instrument=await (await api('instruments/MKT:AMD')).json();
+  assert.equal(instrument.price,100);
+  let order={symbol:'MKT:AMD',shares:2,requestId:randomUUID(),expectedPrice:100,expectedRevision:updated.revision};
+  assert.equal((await api('buy',{...order,expectedPrice:101},second)).status,409);
+  assert.equal((await api('buy',{...order,expectedRevision:0},second)).status,409);
+  assert.equal((await api('buy',order,second)).status,200);
+  let data=await getMe(second);
+  assert.equal(data.cash,895.5);
+  assert.equal(data.holdings[0].margin,100);
+  assert.equal(data.holdings[0].entryCost,200);
+  assert.equal(data.holdings[0].notional,200);
+  assert.equal(data.feesPaid,4.5);
+  assert.equal((await api('watchlist',{symbol:'MKT:AMD',watching:true},second)).status,200);
+  // Change leverage before selling: the original reserved margin is released.
+  profile.stocks.leverage=10;
+  const changed=await (await api('profile',profile,second)).json();
+  assert.equal((await api('sell',{...order,shares:1,requestId:randomUUID(),expectedRevision:changed.revision},second)).status,200);
+  data=await getMe(second);
+  assert.equal(data.cash,942.25);
+  assert.equal(data.holdings[0].margin,50);
+  assert.equal(data.holdings[0].shares,1);
+  assert.equal((await api('buy',{symbol:'SIM-FUT',shares:1,requestId:randomUUID()},second)).status,200);
+  assert.equal((await api('buy',{symbol:'SIM-IDX',shares:1,requestId:randomUUID()},second)).status,200);
+  data=await getMe(second);
+  assert.equal(data.cash,834.25);
+  assert.equal(data.holdings.find(h=>h.symbol==='SIM-FUT').margin,50);
+  assert.equal(data.holdings.find(h=>h.symbol==='SIM-IDX').margin,50);
+  assert.equal(data.instruments['MKT:AMD'].name,'Advanced Micro Devices');
+});
+test('price changes affect exposure equity and sale proceeds at the original margin',async()=>{
+  marketPrice=60;
+  await db.query("UPDATE market_instruments SET fetched_at=now()-interval '2 minutes' WHERE symbol='MKT:AMD'");
+  const updated=await getMe(second);
+  const position=updated.holdings.find(h=>h.symbol==='MKT:AMD');
+  assert.equal(position.margin,50);
+  assert.equal(position.profit,-40);
+  assert.equal(position.equity,10);
+  const result=await api('sell',{symbol:'MKT:AMD',shares:1,requestId:randomUUID(),expectedPrice:60,expectedRevision:updated.profile.revision},second);
+  assert.equal(result.status,200);
+  assert.equal((await result.json()).net,7.15);
+  const after=await getMe(second);
+  assert.equal(after.cash,841.4);
+  assert.equal(after.holdings.some(h=>h.symbol==='MKT:AMD'),false);
 });
 test('external success and provider failure with safe feedback',async()=>{
   assert.equal((await (await api('exchange')).json()).rate,.92);

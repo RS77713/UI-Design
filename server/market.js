@@ -7,6 +7,7 @@ async function read(key, url, headers, transform, ttl) {
     if (!response.ok) throw new Error('Market provider unavailable');
     return transform(await response.json());
   })();
+  if(cache.size>=512&&!cache.has(key))cache.delete(cache.keys().next().value);
   cache.set(key, { value, until: Date.now() + ttl });
   try { return await value; }
   catch (error) { cache.delete(key); throw error; }
@@ -22,9 +23,17 @@ export function exchange() {
 }
 
 export function quote(symbol, key) {
-  return read(symbol, 'https://finnhub.io/api/v1/quote?symbol=' + encodeURIComponent(symbol),
+  return read('quote:'+symbol, 'https://finnhub.io/api/v1/quote?symbol=' + encodeURIComponent(symbol),
     { 'X-Finnhub-Token': key }, row => {
       if (!Number.isFinite(row.c) || row.c <= 0 || !Number.isSafeInteger(row.t) || row.t <= 0) throw new Error('Missing quote');
-      return { price: row.c, date: new Date(row.t * 1000).toISOString() };
+      return { price: row.c, change: Number.isFinite(row.dp)?row.dp:0, date: new Date(row.t * 1000).toISOString() };
     }, 60000);
+}
+
+export function search(query,key) {
+  return read('search:'+query.toLowerCase(), 'https://finnhub.io/api/v1/search?exchange=US&q='+encodeURIComponent(query),
+    {'X-Finnhub-Token':key}, data=>{
+      if(!Array.isArray(data?.result))throw new Error('Invalid search response');
+      return data.result;
+    },300000);
 }

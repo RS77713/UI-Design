@@ -30,13 +30,13 @@ export default function StockRow({ stock, onPress, compact = false }) {
       style={({ pressed }) => [styles.row, compact && styles.rowCompact, pressed && styles.pressed]}
     >
       <View style={styles.identity}>
-        <TickerBadge symbol={stock.symbol} />
+        <TickerBadge symbol={stock.ticker||stock.symbol} />
         <View style={styles.identityText}>
-          <Text style={styles.symbol}>{stock.symbol}</Text>
+          <Text style={styles.symbol}>{stock.ticker||stock.symbol}</Text>
           <Text style={styles.name} numberOfLines={1}>{stock.name}</Text>
         </View>
       </View>
-      {!compact && <MiniChart points={stock.points} width={94} height={38} negative={!positive} />}
+      {!compact && stock.points && <MiniChart points={stock.points} width={94} height={38} negative={!positive} />}
       <View style={styles.quote}>
         <Text style={styles.price}>${stock.price.toFixed(2)}</Text>
         <Text style={[styles.change, { color: positive ? colors.positive : colors.negative }]}>

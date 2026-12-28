@@ -34,3 +34,21 @@ CREATE TABLE IF NOT EXISTS alerts (
   enabled boolean NOT NULL DEFAULT true,
   UNIQUE (account_id, symbol, target)
 );
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS side text NOT NULL DEFAULT 'buy' CHECK (side IN ('buy','sell'));
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS fee integer NOT NULL DEFAULT 0 CHECK (fee >= 0);
+ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_cash_check;
+ALTER TABLE accounts ALTER COLUMN cash TYPE bigint;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS broker_profile jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS profile_revision integer NOT NULL DEFAULT 0;
+ALTER TABLE trades ALTER COLUMN fee TYPE bigint;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS margin bigint;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS entry_cost bigint;
+ALTER TABLE trades ADD COLUMN IF NOT EXISTS leverage integer NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS market_instruments (
+  symbol text PRIMARY KEY,
+  name text NOT NULL,
+  price integer NOT NULL CHECK (price > 0),
+  change double precision NOT NULL DEFAULT 0,
+  quoted_at timestamptz NOT NULL,
+  fetched_at timestamptz NOT NULL DEFAULT now()
+);

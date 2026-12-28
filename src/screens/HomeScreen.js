@@ -5,17 +5,17 @@ import StockRow from '../components/StockRow';
 import { colors } from '../theme';
 import { findStock } from '../data/marketData';
 
-export default function HomeScreen({ watchlist, holdings, cash, onOpenStock, onChangeTab }) {
+export default function HomeScreen({ watchlist, holdings, cash, instruments, onOpenStock, onChangeTab }) {
   const { width } = useWindowDimensions();
   const narrow = width < 760;
-  const watchlistStocks = watchlist.map(findStock).filter(Boolean);
+  const watchlistStocks = watchlist.map(id=>instruments[id]||findStock(id)).filter(Boolean);
   const [lesson,setLesson]=React.useState(0);
   const lessons=[
     ['Price and value','Share price multiplied by the number of shares tells you the company’s market value.'],
-    ['The role of cash','Buying shares moves your practice cash into holdings. Your total includes both.'],
+    ['The role of cash','Buying shares moves cash into holdings. The commission reduces your total slightly.'],
     ['Reading a percentage','A $5 increase on $100 is 5%. The same $5 on $200 is 2.5%.']
   ];
-  const current = holdings.reduce((sum, item) => sum + item.shares * (findStock(item.symbol)?.price || 0), 0);
+  const current = holdings.reduce((sum, item) => sum + item.equity, 0);
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -34,7 +34,7 @@ export default function HomeScreen({ watchlist, holdings, cash, onOpenStock, onC
             <View>
               <Text style={styles.label}>SIMULATED PORTFOLIO</Text>
               <Text style={styles.balance}>${(current+cash).toFixed(2)}</Text>
-              <Text style={[styles.gain,{color:colors.textMuted}]}>${cash.toFixed(2)} cash · ${current.toFixed(2)} invested</Text>
+              <Text style={[styles.gain,{color:colors.textMuted}]}>${cash.toFixed(2)} cash · ${current.toFixed(2)} position equity</Text>
             </View>
           </View>
           <View style={styles.balanceActions}>
@@ -67,7 +67,7 @@ export default function HomeScreen({ watchlist, holdings, cash, onOpenStock, onC
           <SectionHeader title="Your next steps" />
           {[
             ['1', 'Explore one company', 'Open a stock and read its simple summary.'],
-            ['2', 'Add a price alert', 'Choose a target and decide when to be notified.'],
+            ['2', 'Add a price alert', 'Choose a target and check it on the Alerts page.'],
             ['3', 'Practise a trade', 'Buy shares with simulated money and review the result.'],
           ].map(([number, title, copy]) => (
             <View key={number} style={styles.step}>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   balance: { marginTop: 13, color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: -1.3 },
   gain: { marginTop: 7, fontSize: 13, fontWeight: '700' },
   balanceActions: { marginTop: 'auto', paddingTop: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  lessonCard: { flex: 1, minHeight: 248, backgroundColor: '#17261E' },
+  lessonCard: { flex: 1, minHeight: 248, backgroundColor: colors.surface },
   lessonKicker: { color: colors.amber, fontSize: 10, fontWeight: '900', letterSpacing: 1.05 },
   lessonTitle: { marginTop: 18, color: colors.text, fontSize: 21, lineHeight: 27, fontWeight: '800' },
   lessonCopy: { marginTop: 9, color: colors.textMuted, fontSize: 13, lineHeight: 20 },

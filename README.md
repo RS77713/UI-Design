@@ -1,12 +1,18 @@
 # StockStart Personal
 
-A practice account starts with $1,000 in simulated funds. Share prices and charts are teaching examples. There are no deposits, broker connections or real orders.
+A practice account starts with $1,000 in simulated funds. Share prices and charts are teaching examples. Buy and sell orders default to a $1 simulated commission and 1:1 leverage. In Profile configure a broker name and independent leverage, commission per order/unit and percentage for stocks, futures and indices. Leverage affects margin and the full position exposure. Discover includes movement filters and sorting, and Trading calculators explore hypothetical profit/loss and splits. There are no deposits, broker connections or real orders.
 
 ## Run locally
 
 Use Node.js 24.7 or a newer 24.x release. From the project root run `npm ci` once and then `npm start`. On Windows you can also double-click **Start StockStart.cmd**. Wait for the ready message and open **http://127.0.0.1:4400/** in the browser. Keep the terminal open. Stop with Ctrl+C. Run only one local server against the embedded database. Use this exact address, including 127.0.0.1, for the origin check.
 
-Open Discover to browse as a guest. Create a test account with a sample email address and a unique password of 12–128 characters. There is no password recovery or verification mail. Select NVIDIA, add it to the watchlist, and practise buying two shares. Look for $760 cash and $240 invested. From the company page save a $130 price target. Check Alerts, pause it and sign out. Sign in again to check that the holding remains.
+Open Discover to browse as a guest. Create a test account with a sample email address and a unique password of 12–128 characters. There is no password recovery or verification mail. Select NVIDIA, add it to the watchlist, and practise buying two shares. Look for $759 cash, $240 in holdings and $1 in commission. Sell one share to see $878 in cash, $120 in holdings and $2 cumulative commissions. From the company page save a $130 price target. In Profile configure 2:1 stocks, 5:1 futures and 10:1 indices, then verify the commission and margin preview. Changes apply to new orders and never change reserved collateral on existing positions. Check Alerts, pause it and sign out. Sign in again to check that the holding remains.
+
+## Market prices and simulated leverage
+
+Market search uses Finnhub US listings when the server key is configured. The market-priced and fixed example versions use distinct instruments, so their positions cannot mix. Market orders are revalidated against the server quote and the reviewed profile version. If data is unavailable, the last saved value is marked and new orders are blocked. A stock is valued at the dated quote.
+
+The practice futures and index contracts use one dollar per point. Positions are long-only. Initial margin equals the gross trade value divided by leverage, rounded up to cents. Selling releases allocated margin plus the change in notional value and deducts broker commission. Equity includes available cash, reserved margin and unrealised profit or loss. The simulation permits negative cash following a loss but does not model forced liquidation, financing charges, contract expiry, or real brokerage execution.
 
 ## Deploy on Render
 
@@ -15,7 +21,7 @@ The full-stack app lives at the root of branch `stockstart-fullstack` in `RS7771
 1. Create a dedicated Render Postgres database and a Node Web Service in the same region and workspace. Select `stockstart-fullstack` in the Web Service and leave the root directory blank.
 2. Set the build command to `npm ci --omit=dev` and the start command to `npm start`. The Node version range is in `package.json`.
 3. Set `NODE_ENV=production` and set `DATABASE_URL` privately in Render to the database's Internal Database URL. Never commit it. On Render the server always listens on `0.0.0.0` using the assigned `PORT`. No manual HOST or PORT is needed. Leave `APP_ORIGIN` unset to use `RENDER_EXTERNAL_URL` unless using a custom HTTPS domain. For an HTTP health check use `/healthz`, which also tests database connectivity.
-4. Deploy. The app creates its tables on startup. Visit the new public URL, register a practice account, buy two NVIDIA shares, sign out, then sign in again to check that both shares and $760 cash remain.
+4. Deploy. The app creates or migrates its tables on startup. Earlier purchase records keep their zero commission. Visit the new public URL, register a practice account, buy two NVIDIA shares, sign out, then sign in again to check that both shares, $759 cash and the $1 commission remain.
 
 See [Render Postgres connections](https://render.com/docs/postgresql-creating-connecting) and [Web Services](https://render.com/docs/web-services).
 
@@ -23,7 +29,7 @@ See [Render Postgres connections](https://render.com/docs/postgresql-creating-co
 
 The optional .env file follows .env.example. Keep it and data/ private. Local PGlite stores files in data/postgres. Keep one service instance while request limits use memory. Review production network settings, retention, backups and account recovery before inviting users.
 
-Frankfurter supplies a dated USD to EUR reference. An optional FINNHUB_API_KEY enables separate market references. Never put secrets in client variables. SESSION_MINUTES defaults to 60. Users can change lesson storage at any time using Cookie preferences.
+Frankfurter supplies a dated USD to EUR reference. FINNHUB_API_KEY enables US stock discovery and dated market-reference trading. Keep it on the server. The six original examples have separate, fixed demo prices. Futures and indices use illustrative contracts with a one-dollar point value, without expiry, funding or automatic liquidation. Never put secrets in client variables. SESSION_MINUTES defaults to 60. Users can change lesson storage at any time using Cookie preferences.
 
 ## Clients and verification
 
