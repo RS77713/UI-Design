@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { TickerBadge } from './StockRow';
 import MiniChart from './MiniChart';
@@ -11,6 +11,8 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
   const [mode, setMode] = useState('overview');
   const [sharesText, setSharesText] = useState('1');
   const [targetText, setTargetText] = useState('');
+  const [quoteChanged,setQuoteChanged]=useState(false);
+  useEffect(()=>{if(stock?.source==='market'&&(mode==='buy'||mode==='sell')){setMode('overview');setQuoteChanged(true);}},[stock?.price]);
   const shares = Math.max(0, Number(sharesText) || 0);
   const trade = stock ? estimateTrade(mode,shares,stock.price,cash,owned,settings,position) : null;
   const selling=mode==='sell';
@@ -58,7 +60,8 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
               {stock.points&&<MiniChart points={stock.points} width={Math.max(46,Math.min(160,width-260))} height={72} negative={stock.change < 0} />}
             </View>
 
-            <Text style={styles.explanation}>{stock.source==='market'?'Finnhub quote: '+new Date(stock.date).toLocaleString():explanation}</Text>
+            <Text style={styles.explanation}>{stock.source==='market'?(stock.provider||'Market quote')+': '+new Date(stock.date).toLocaleString():explanation}</Text>
+            {quoteChanged&&<Text style={styles.error}>The market price changed. Review the new price before placing an order.</Text>}
             {stock.stale&&<Text style={styles.error}>Last saved price. Trading requires a new quote.</Text>}
             <View style={styles.metrics}>
               <View style={styles.metric}><Text style={styles.metricLabel}>Company value</Text><Text style={styles.metricValue}>{stock.marketCap||'Unavailable'}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
@@ -71,7 +74,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
 
             <View style={styles.modeTabs}>
               {(owned?['overview','buy','sell','alert']:['overview','buy','alert']).map((item) => (
-                <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:item===mode}} onPress={() => setMode(item)} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
+                <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:item===mode}} onPress={() => {setMode(item);setQuoteChanged(false);}} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
                   <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'sell' ? 'Practice sell' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
                 </Pressable>
               ))}

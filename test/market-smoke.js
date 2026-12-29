@@ -9,7 +9,7 @@ const server=createServer();
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const origin='http://127.0.0.1:'+server.address().port;
-server.on('request',createApp(db,{origin,apiKey:process.env.FINNHUB_API_KEY}));
+server.on('request',createApp(db,{origin,apiKey:process.env.FINNHUB_API_KEY||''}));
 let cookie='';
 async function call(path,body) {
   const response=await fetch(origin+'/api/'+path,{method:body?'POST':'GET',headers:{origin,cookie,'content-type':'application/json','x-stockstart':'web'},body:body?JSON.stringify(body):undefined});
@@ -21,7 +21,16 @@ async function call(path,body) {
 try{
   const results=await call('market/search?q=AMD');
   assert.ok(results.some(row=>row.ticker==='AMD'));
-  const stock=await call('instruments/MKT:AMD');
+  const scan=await call('market/scan?preset=active');
+  assert.ok(scan.results.length>0);
+  let stock;
+  for(const candidate of scan.results.slice(0,8)){
+    try{
+      const quote=await call('instruments/'+encodeURIComponent(candidate.id));
+      if(quote.price<1000){stock=quote;break;}
+    }catch{ /* The current quote may be unavailable for an individual listing. */ }
+  }
+  assert.ok(stock,'At least one affordable scan result has an available quote.');
   assert.ok(stock.price>0&&stock.source==='market');
   await call('register',{email:'market-smoke@sample.test',password:randomUUID()});
   const profile=await call('profile');
@@ -38,7 +47,7 @@ try{
   const final=await call('me');
   assert.equal(final.holdings.length,0);
   assert.equal(final.cash,998);
-  console.log('PASS genuine provider search, quote, leveraged buy, sale, commissions and final cash; disposable database only.');
+  console.log('PASS genuine provider scan, search, quote, leveraged buy, sale, commissions and final cash; disposable database only.');
 }finally{
   server.close();
   await db.close();

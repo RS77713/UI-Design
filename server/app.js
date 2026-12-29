@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { authentication, problem } from './auth.js';
 import { portfolioRoutes } from './portfolio.js';
 import { createMarket } from './instruments.js';
-import { quote,exchange,search } from './market.js';
+import { quote,exchange,search,scan } from './market.js';
 import { findStock, stocks } from '../src/data/marketData.js';
 import { pages } from '../web/pages.js';
 
-export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange,search}, proxy=false }){
+export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange,search,scan}, proxy=false }){
   const app = express();
   const secure = origin.startsWith('https://');
   if (proxy) app.set('trust proxy',1);
@@ -46,6 +46,14 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
   portfolioRoutes(app,db,market);
   app.get('/api/market/search',rateLimit({windowMs:60000,limit:30,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
     res.json(await market.search(req.query.q));
+  });
+  app.get('/api/market/scan',rateLimit({windowMs:60000,limit:60,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
+    res.json(await market.scan(req.query.preset||'active'));
+  });
+  app.get('/api/market/quotes',rateLimit({windowMs:60000,limit:30,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
+    const symbols=typeof req.query.symbols==='string'?[...new Set(req.query.symbols.split(','))]:[];
+    if(!symbols.length||symbols.length>25)throw problem(400,'Choose up to 25 stock references.');
+    res.json(await market.quotes(symbols));
   });
   app.get('/api/instruments/:symbol',rateLimit({windowMs:60000,limit:60,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
     const stock=await market.instrument(req.params.symbol,{allowStale:true});

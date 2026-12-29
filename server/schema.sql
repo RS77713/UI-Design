@@ -52,3 +52,5 @@ CREATE TABLE IF NOT EXISTS market_instruments (
   quoted_at timestamptz NOT NULL,
   fetched_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE market_instruments ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT 'Finnhub';
+ALTER TABLE market_instruments ADD COLUMN IF NOT EXISTS points jsonb;

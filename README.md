@@ -10,7 +10,7 @@ Open Discover to browse as a guest. Create a test account with a sample email ad
 
 ## Market prices and simulated leverage
 
-Market search uses Finnhub US listings when the server key is configured. The market-priced and fixed example versions use distinct instruments, so their positions cannot mix. Market orders are revalidated against the server quote and the reviewed profile version. If data is unavailable, the last saved value is marked and new orders are blocked. A stock is valued at the dated quote.
+Discover runs a server-side Yahoo Finance scanner with most-active, gainers, losers and small-cap lists. Market search finds supported US listings by ticker or name. Scan results, watchlists, instrument details, positions and alerts refresh every 60 seconds while their screens are visible; the quoted timestamp remains visible. Market data can be delayed or show the last closed session. The market-priced and fixed example versions use distinct instruments, so their positions cannot mix. Market orders are revalidated against the server quote and the reviewed profile version. If data is unavailable, the last saved value is marked and new orders are blocked. A stock is valued at the dated quote.
 
 The practice futures and index contracts use one dollar per point. Positions are long-only. Initial margin equals the gross trade value divided by leverage, rounded up to cents. Selling releases allocated margin plus the change in notional value and deducts broker commission. Equity includes available cash, reserved margin and unrealised profit or loss. The simulation permits negative cash following a loss but does not model forced liquidation, financing charges, contract expiry, or real brokerage execution.
 
@@ -29,7 +29,7 @@ See [Render Postgres connections](https://render.com/docs/postgresql-creating-co
 
 The optional .env file follows .env.example. Keep it and data/ private. Local PGlite stores files in data/postgres. Keep one service instance while request limits use memory. Review production network settings, retention, backups and account recovery before inviting users.
 
-Frankfurter supplies a dated USD to EUR reference. FINNHUB_API_KEY enables US stock discovery and dated market-reference trading. Keep it on the server. The six original examples have separate, fixed demo prices. Futures and indices use illustrative contracts with a one-dollar point value, without expiry, funding or automatic liquidation. Never put secrets in client variables. SESSION_MINUTES defaults to 60. Users can change lesson storage at any time using Cookie preferences.
+Frankfurter supplies a dated USD to EUR reference. Yahoo Finance supplies the scanner and market quotes without a key. FINNHUB_API_KEY is an optional server-side fallback for supported US searches and quotes and supplemental fundamentals. Keep it on the server. The six original examples remain in a separate offline practice section with fixed demo prices. Futures and indices use illustrative contracts with a one-dollar point value, without expiry, funding or automatic liquidation. Never put secrets in client variables. SESSION_MINUTES defaults to 60. Users can change lesson storage at any time using Cookie preferences.
 
 ## Clients and verification
 
@@ -44,3 +44,5 @@ The website uses server-rendered HTML with small JavaScript enhancements. The Ex
 - For the illustrated PDF use Python with ReportLab, Windows Segoe UI fonts and the saved figures. Run `python docs/build_report.py` from the project root. The report describes the original local test runs. Update the narrative if you replace the measurements or screenshots.
 
 See docs/USABILITY.md for the participant protocol. Do not mix participant observations with automated test results.
+
+The scanner is based on provider-ranked lists of up to 50 stocks per run, with price, movement, volume, market cap, P/E and available sector/country data. It is not a full-market simultaneous scan. Name and ticker search covers supported listings beyond the current scan.

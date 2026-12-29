@@ -1,3 +1,4 @@
+import { filterScan,marketRefreshMs } from '/shared/scan.js';
 import { compareStocks, estimateTrade, priceScenario, splitScenario } from '/shared/trading.js';
 import { findStock } from '/shared/marketData.js';
 const $ = selector => document.querySelector(selector);
@@ -71,7 +72,7 @@ if ($('#search')) {
 }
 const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 for (const input of document.querySelectorAll('[name=shares]')) {
-  const {cash,price,owned,side,leverage,flat,percent,perUnit,margin,entryCost}=input.dataset;
+  const {cash,owned,side,leverage,flat,percent,perUnit,margin,entryCost}=input.dataset;
   const settings={leverage:Number(leverage),flat:Number(flat),percent:Number(percent),perUnit:Number(perUnit)};
   const position={shares:Number(owned),margin:Number(margin),entryCost:Number(entryCost)};
   const buy=side==='buy';
@@ -81,11 +82,11 @@ for (const input of document.querySelectorAll('[name=shares]')) {
   const estimate=form.querySelector('output');
   const update=()=>{
     const n=input.valueAsNumber;
-    const result=estimateTrade(side,n,Number(price),Number(cash),Number(owned),settings,position);
-    const valid=input.validity.valid && result.valid;
+    const result=estimateTrade(side,n,Number(input.dataset.price),Number(cash),Number(owned),settings,position);
+    const valid=input.validity.valid && result.valid && !input.dataset.quoteBlocked;
     input.setAttribute('aria-invalid',String(!valid));
-    estimate.textContent=valid ? (buy?'Share cost ':'Gross proceeds ')+fmt.format(result.gross)+' · Commission '+fmt.format(result.fee)+(buy&&settings.leverage>1?' · Margin '+fmt.format(result.margin):(!buy&&(result.margin!==result.gross||result.profit!==0)?' · Margin released '+fmt.format(result.margin)+' · P/L '+fmt.format(result.profit):''))+' · '+(buy?'Total cost ':'Net proceeds ')+fmt.format(result.net)+' · Cash '+(buy?'left ':'after sale ')+fmt.format(result.cashAfter):
-      !result.limit ? (buy?'Insufficient practice cash including commission.':'You have no units to sell.'):'Enter a whole number from 1 to '+result.limit+'.';
+    estimate.textContent=input.dataset.quoteBlocked|| (valid ? (buy?'Share cost ':'Gross proceeds ')+fmt.format(result.gross)+' · Commission '+fmt.format(result.fee)+(buy&&settings.leverage>1?' · Margin '+fmt.format(result.margin):(!buy&&(result.margin!==result.gross||result.profit!==0)?' · Margin released '+fmt.format(result.margin)+' · P/L '+fmt.format(result.profit):''))+' · '+(buy?'Total cost ':'Net proceeds ')+fmt.format(result.net)+' · Cash '+(buy?'left ':'after sale ')+fmt.format(result.cashAfter):
+      !result.limit ? (buy?'Insufficient practice cash including commission.':'You have no units to sell.'):'Enter a whole number from 1 to '+result.limit+'.');
     less.disabled=!result.limit||n<=1;
     more.disabled=!result.limit||n>=result.limit;
     submit.disabled=!valid||form.getAttribute('aria-busy')==='true';
@@ -128,7 +129,7 @@ if(target) target.oninput=()=>{
   target.form.querySelector('button').disabled=!valid;
 };
 async function request(path,data) {
-  const response=await fetch(path,{signal:AbortSignal.timeout(12000),...(data?{
+  const response=await fetch(path,{signal:AbortSignal.timeout(path.startsWith('/api/market/')?25000:12000),...(data?{
     method:'POST', headers:{'Content-Type':'application/json','X-StockStart':'web'},body:JSON.stringify(data)
   }:{})});
   const result=await response.json();
@@ -140,34 +141,188 @@ async function request(path,data) {
   return result;
 }
 const marketButton=$('#search-market');
+const compactNumber=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+const signed=n=>Number.isFinite(n)?(n>0?'+':'')+n.toFixed(2)+'%':'Unavailable';
+const shownDate=stamp=>stamp?new Date(stamp).toLocaleString():'Unavailable';
+function displayRows(area,rows,searchOnly=false){
+  area.replaceChildren();
+  if(!rows.length){const empty=document.createElement('p');empty.textContent='No matching stocks in this result set.';area.append(empty);return;}
+  const list=document.createElement('ul');list.className='stocks market-scan-list';
+  for(const item of rows){
+    const li=document.createElement('li'),a=document.createElement('a');
+    a.className='stock market-result';a.href='/market/'+encodeURIComponent(item.ticker.toLowerCase());
+    const identity=document.createElement('span'),symbol=document.createElement('b'),name=document.createElement('small');
+    symbol.textContent=item.ticker;name.textContent=item.name;
+    identity.append(symbol,name);
+    const metrics=document.createElement('span');metrics.className='market-metrics';
+    if(!searchOnly){
+      const metric=(label,value)=>{const small=document.createElement('small');small.textContent=label+' '+(Number.isFinite(value)?compactNumber.format(value):'—');metrics.append(small);};
+      metric('Volume',item.volume);metric('Market cap',item.marketCap);metric('P/E',item.pe);if(item.sector||item.country){const meta=document.createElement('small');meta.textContent=[item.sector,item.country].filter(Boolean).join(' · ');metrics.append(meta);}
+    }
+    const value=document.createElement('span');value.className='right';
+    const price=document.createElement('b'),change=document.createElement('span'),time=document.createElement('small');
+    price.textContent=Number.isFinite(item.price)?fmt.format(item.price):'View quote';
+    change.textContent=Number.isFinite(item.change)?signed(item.change):'';
+    change.className=item.change<0?'negative':'positive';
+    time.textContent=item.stale?'Last saved quote':item.date?shownDate(item.date):'';
+    value.append(price,change,time);a.append(identity,metrics,value);li.append(a);list.append(li);
+  }
+  area.append(list);
+}
+let searchResults=[],searchGeneration=0;
+async function refreshSearch(generation=searchGeneration){
+  if(!searchResults.length)return;
+  const quotes=await request('/api/market/quotes?symbols='+encodeURIComponent(searchResults.map(r=>r.id).join(',')));
+  if(generation!==searchGeneration)return;
+  const prices=new Map(quotes.map(q=>[q.symbol,q]));
+  const rows=searchResults.map(item=>{
+    const quote=prices.get(item.id);
+    return quote&&!quote.unavailable?{...item,...quote,ticker:item.ticker}:item;
+  });
+  const result=$('#market-results');
+  displayRows(result,rows,true);
+  const p=document.createElement('p');p.textContent='Market search results · quotes checked '+new Date().toLocaleTimeString();result.prepend(p);
+}
 if(marketButton){
   const area=$('#market-results');
   marketButton.onclick=async()=>{
     const query=$('#search').value.trim();
     if(!query){area.textContent='Enter a company name or ticker.';$('#search').focus();return;}
-    marketButton.disabled=true;
-    area.textContent='Searching US stocks…';
+    const generation=++searchGeneration;
+    searchResults=[];
+    marketButton.disabled=true;area.textContent='Searching US stocks…';
     try{
       const data=await request('/api/market/search?q='+encodeURIComponent(query));
-      area.textContent='';
-      const heading=document.createElement('h3');
-      heading.textContent=data.length?'Market search results':'No listed stocks found';
-      area.append(heading);
-      const results=document.createElement('ul');
-      results.className='stocks';
-      for(const item of data){
-        const li=document.createElement('li');
-        const a=document.createElement('a');
-        a.className='stock';
-        a.href='/market/'+encodeURIComponent(item.ticker.toLowerCase());
-        const label=document.createElement('span'),symbol=document.createElement('b'),name=document.createElement('small');
-        symbol.textContent=item.ticker;name.textContent=item.name;
-        label.append(symbol,name);a.append(label);li.append(a);results.append(li);
-      }
-      area.append(results);
-    }catch(error){area.textContent=error.message||'Market search could not be completed.';}
+      searchResults=data;
+      displayRows(area,data,true);
+      if(data.length)await refreshSearch(generation);
+    }catch(error){if(!searchResults.length)area.textContent=error.message||'Market search could not be completed.';}
     finally{marketButton.disabled=false;}
   };
+}
+const scanButton=$('#run-scan'),homeScan=$('#home-scan-results');
+let scanRows=[],scanBusy=false;
+const filterKeys=['minPrice','maxPrice','minChange','minVolume','minMarketCap','maxMarketCap','maxPE','sector','country','sort'];
+function renderScan(){
+  const target=$('#scan-results');
+  if(!target)return;
+  const filters=Object.fromEntries(filterKeys.map(key=>[key,$('#scan-'+key).value]));
+  displayRows(target,filterScan(scanRows,filters));
+}
+async function refreshScan(){
+  if(scanBusy||(!scanButton&&!homeScan))return;
+  scanBusy=true;
+  const status=scanButton?$('#scan-status'):$('#home-scan-status');
+  const preset=scanButton?$('#scan-preset').value:'gainers';
+  if(scanButton)scanButton.disabled=true;
+  if(!scanRows.length)status.textContent='Scanning the market…';
+  try{
+    const response=await request('/api/market/scan?preset='+preset);
+    scanRows=response.results;
+    if(scanButton){
+      for(const field of ['sector','country']){
+        const select=$('#scan-'+field),previous=select.value;
+        const options=[...new Set(scanRows.map(row=>row[field]).filter(Boolean))].sort();
+        select.replaceChildren(new Option('All available '+(field==='sector'?'sectors':'countries'),''));
+        options.forEach(value=>select.append(new Option(value,value)));
+        if(options.includes(previous))select.value=previous;
+      }
+      renderScan();
+    }
+    else displayRows(homeScan,scanRows.slice(0,5),true);
+    status.textContent=scanRows.length+' listed stocks · checked '+shownDate(response.checkedAt);
+    if(!scanButton)status.textContent='Latest market movers · checked '+new Date(response.checkedAt).toLocaleTimeString();
+  }catch(error){status.textContent='Market scan unavailable. '+(scanRows.length?'Showing the previous results.':'Run the scan again to retry.');}
+  finally{scanBusy=false;if(scanButton)scanButton.disabled=false;}
+}
+if(scanButton){
+  scanButton.onclick=refreshScan;
+  $('#scan-preset').onchange=refreshScan;
+  $('#clear-scan').onclick=()=>{for(const key of filterKeys)$('#scan-'+key).value='';renderScan();};
+  for(const key of filterKeys)$('#scan-'+key).oninput=renderScan;
+}
+if(scanButton||homeScan)refreshScan();
+const livePanel=$('[data-live-instrument]');
+let latestQuote=null;
+function changeClass(element,value){element.classList.toggle('negative',value<0);element.classList.toggle('positive',value>=0);}
+function quoteForms(){
+  if(!latestQuote)return;
+  for(const input of document.querySelectorAll('[name=shares]')){
+    const form=input.form,dialog=form.closest('dialog');
+    const changed=Number(input.dataset.price)!==latestQuote.price;
+    if(latestQuote.stale)input.dataset.quoteBlocked='Quote unavailable. Wait for a new market reference.';
+    else if(dialog?.open&&changed)input.dataset.quoteBlocked='The price changed. Cancel and reopen to review the new quote.';
+    else {
+      delete input.dataset.quoteBlocked;
+      input.dataset.price=String(latestQuote.price);
+      form.elements.expectedPrice.value=String(latestQuote.price);
+      form.querySelector('[data-order-price]').textContent=fmt.format(latestQuote.price);
+    }
+    input.dispatchEvent(new Event('input'));
+  }
+  for(const button of document.querySelectorAll('[data-open=buy],[data-open=sell]'))button.disabled=Boolean(latestQuote.stale);
+}
+function drawChart(container,points,change){
+  if(!Array.isArray(points)||points.length<2)return;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline');
+  svg.setAttribute('viewBox','0 0 540 172');svg.setAttribute('role','img');svg.setAttribute('aria-label','Recent market price observations');svg.classList.add('chart',change<0?'negative':'positive');
+  const min=Math.min(...points),spread=Math.max(...points)-min||1;
+  line.setAttribute('points',points.map((p,i)=>(6+528*i/(points.length-1))+','+(165-158*(p-min)/spread)).join(' '));
+  line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3');
+  line.setAttribute('stroke-linejoin','round');svg.append(line);container.replaceChildren(svg);
+}
+async function refreshInstrument(){
+  if(!livePanel)return;
+  try{
+    latestQuote=await request('/api/instruments/'+encodeURIComponent(livePanel.dataset.liveInstrument));
+    livePanel.querySelector('[data-live-price]').textContent=fmt.format(latestQuote.price);
+    const move=livePanel.querySelector('[data-live-movement]');move.textContent=signed(latestQuote.change);changeClass(move,latestQuote.change);
+    livePanel.querySelector('[data-live-date]').textContent=(latestQuote.stale?'Last saved quote':latestQuote.provider)+' · '+shownDate(latestQuote.date)+' · checked '+new Date().toLocaleTimeString();
+    drawChart(livePanel.querySelector('[data-live-chart]'),latestQuote.points,latestQuote.change);
+    const exchange=livePanel.querySelector('[data-usd]');if(exchange)exchange.dataset.usd=String(latestQuote.price);
+    quoteForms();
+  }catch(error){
+    if(latestQuote){latestQuote.stale=true;quoteForms();}
+    else for(const button of document.querySelectorAll('[data-open=buy],[data-open=sell]'))button.disabled=true;
+    livePanel.querySelector('[data-live-date]').textContent='Quote could not be refreshed. Trading requires a current reference.';
+  }
+}
+if(livePanel){
+  document.querySelectorAll('#buy,#sell').forEach(dialog=>dialog.addEventListener('close',quoteForms));
+  refreshInstrument();
+}
+const write=(selector,text,root=document)=>{const node=root.querySelector(selector);if(node)node.textContent=text;};
+async function refreshAccount(){
+  if(document.body.dataset.accountView!=='true')return;
+  try{
+    const user=await request('/api/me');
+    const equity=user.holdings.reduce((n,h)=>n+h.equity,0),margin=user.holdings.reduce((n,h)=>n+h.margin,0);
+    for(const [field,value] of Object.entries({total:user.cash+equity,cash:user.cash,equity,margin,return:user.cash+equity-1000,fees:user.feesPaid}))write('[data-account-'+field+']',fmt.format(value));
+    const totalReturn=$('[data-account-return]');if(totalReturn)changeClass(totalReturn,user.cash+equity-1000);
+    for(const row of document.querySelectorAll('[data-market-row]')){
+      const q=user.instruments[row.dataset.marketRow];if(!q)continue;
+      write('[data-market-price]',fmt.format(q.price),row);write('[data-market-change]',signed(q.change),row);changeClass(row.querySelector('[data-market-change]'),q.change);write('[data-market-date]',q.stale?'Last saved quote':shownDate(q.date),row);
+    }
+    for(const row of document.querySelectorAll('[data-position]')){
+      const h=user.holdings.find(h=>h.symbol===row.dataset.position);if(!h)continue;
+      write('[data-position-exposure]','Exposure '+fmt.format(h.notional),row);write('[data-position-margin]','Margin '+fmt.format(h.margin),row);write('[data-position-equity]',fmt.format(h.equity),row);write('[data-position-profit]','P/L '+fmt.format(h.profit),row);changeClass(row.querySelector('[data-position-profit]'),h.profit);write('[data-position-stale]',user.instruments[h.symbol]?.stale?'Last saved quote':'',row);
+    }
+    for(const row of document.querySelectorAll('[data-alert-id]')){
+      const alert=user.alerts.find(a=>String(a.id)===row.dataset.alertId);const q=alert&&user.instruments[alert.symbol];if(!q)continue;
+      write('[data-alert-status]',(!alert.enabled?'Paused':q.price>alert.target?'Target exceeded':'Below or at target')+' · Reference price '+fmt.format(q.price)+(q.stale?' · Last saved quote':''),row);
+    }
+  }catch(error){if(!document.hidden)statusBox.textContent='Account quotes could not be refreshed. Previous values remain visible.';}
+}
+let refreshing=false;
+async function refreshVisibleMarket(){
+  if(document.hidden||refreshing)return;
+  refreshing=true;
+  try{await Promise.allSettled([refreshScan(),refreshSearch(),refreshInstrument(),refreshAccount()]);}
+  finally{refreshing=false;}
+}
+if(scanButton||homeScan||livePanel||document.body.dataset.accountView==='true'){
+  setInterval(refreshVisibleMarket,marketRefreshMs);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleMarket();});
 }
 for (const form of document.querySelectorAll('form[data-api]')) {
   const error=document.createElement('p');

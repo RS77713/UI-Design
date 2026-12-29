@@ -18,6 +18,7 @@ const session=response=>response.headers.get('set-cookie').split(';')[0];
 before(async()=>{
   db=await connect({directory:'memory://'});
   const provider={exchange:async()=>({date:'2026-01-01',rate:.92}),
+    scan:async()=>[{id:'MKT:AMD',ticker:'AMD',name:'Advanced Micro Devices',price:marketPrice,change:2,volume:100000,marketCap:100000000,pe:20,date:'2026-12-28T15:00:00Z'},{id:'MKT:OTHER',ticker:'OTHER',name:'Example listing',price:20,change:-1,volume:1000,marketCap:10000000,pe:null,date:'2026-12-28T15:00:00Z'}],
     search:async()=>[{symbol:'AMD',description:'Advanced Micro Devices',type:'Common Stock'},{symbol:'AMD.X',description:'Unsupported',type:'Crypto'}],
     quote:async symbol=>{if(symbol==='AMD')return {price:marketPrice,date:'2026-12-28T15:00:00Z',change:2};throw new Error('offline');}};
   server=createApp(db,{origin,apiKey:'test-only',provider}).listen(0,'127.0.0.1');
@@ -166,6 +167,17 @@ test('price changes affect exposure equity and sale proceeds at the original mar
   const after=await getMe(second);
   assert.equal(after.cash,841.4);
   assert.equal(after.holdings.some(h=>h.symbol==='MKT:AMD'),false);
+});
+test('real-stock scanner offers provider listings and quote batches refresh after one minute',async()=>{
+  const results=await (await api('market/scan?preset=active')).json();
+  assert.equal(results.results.length,2);
+  assert.equal(results.results[0].ticker,'AMD');
+  let quotes=await (await api('market/quotes?symbols=MKT%3AAMD')).json();
+  assert.equal(quotes[0].price,60);
+  marketPrice=65;
+  await db.query("UPDATE market_instruments SET fetched_at=now()-interval '61 seconds' WHERE symbol='MKT:AMD'");
+  quotes=await (await api('market/quotes?symbols=MKT%3AAMD')).json();
+  assert.equal(quotes[0].price,65);
 });
 test('external success and provider failure with safe feedback',async()=>{
   assert.equal((await (await api('exchange')).json()).rate,.92);

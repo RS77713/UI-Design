@@ -12,7 +12,8 @@ const server=createServer();
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const origin='http://127.0.0.1:'+server.address().port;
-server.on('request',createApp(db,{origin,apiKey:'fixture',provider:{exchange:async()=>({date:'2026-01-01',rate:.92}),search:async()=>[{symbol:'AMD',description:'Advanced Micro Devices',type:'Common Stock'}],quote:async()=>({price:100,date:'2026-12-28T15:00:00Z',change:1.5})}}));
+let scanCount=0;
+server.on('request',createApp(db,{origin,apiKey:'fixture',provider:{scan:async()=>{scanCount++;return [{id:'MKT:AMD',ticker:'AMD',name:'Advanced Micro Devices',price:100+scanCount,change:1.5,volume:123456,marketCap:100000000,pe:20,date:'2026-12-28T15:00:00Z'},{id:'MKT:XYZ',ticker:'XYZ',name:'Another listing',price:20,change:-2,volume:1000,marketCap:500000,pe:10,date:'2026-12-28T15:00:00Z'}];},exchange:async()=>({date:'2026-01-01',rate:.92}),search:async()=>[{symbol:'AMD',description:'Advanced Micro Devices',type:'Common Stock'}],quote:async()=>({price:100,date:'2026-12-28T15:00:00Z',change:1.5})}}));
 let browser;
 try {
   await mkdir('tmp',{recursive:true});
@@ -136,6 +137,19 @@ try {
     await button('Calculate split').click();
     assert.match(await page.locator('#split-calc output').innerText(),/400\.00/);
     await check('calculators');
+    await page.clock.install();
+    await page.goto('/discover');
+    await page.locator('#scan-results').getByText('AMD',{exact:true}).waitFor();
+    await page.locator('#scan-maxPrice').fill('50');
+    assert.equal(await page.locator('#scan-results li').count(),1);
+    await page.locator('#scan-maxPrice').fill('');
+    const beforeRefresh=scanCount;
+    const refreshed=page.waitForResponse(response=>response.url().includes('/api/market/scan?'));
+    await page.clock.fastForward(61000);
+    await refreshed;
+    await page.waitForFunction(()=>document.querySelector('#scan-status').textContent.includes('listed stocks'));
+    assert.ok(scanCount>beforeRefresh,'scanner should poll after sixty seconds');
+    await check('live-scanner');
     await page.goto('/profile');
     await page.locator('[name="broker"]').fill('Example broker');
     await page.locator('[name="stocks.leverage"]').fill('2');
@@ -149,7 +163,7 @@ try {
     await page.goto('/discover');
     await page.getByRole('searchbox').fill('AMD');
     await button('Search all US stocks').click();
-    await page.getByRole('link',{name:/AMD Advanced Micro Devices/}).click();
+    await page.locator('#market-results').getByRole('link',{name:/AMD Advanced Micro Devices/}).click();
     await button('Practice buy').click();
     await page.locator('#shares').fill('2');
     assert.match(await page.locator('#estimate').innerText(),/200\.00.*4\.00.*100\.00.*104\.00/);

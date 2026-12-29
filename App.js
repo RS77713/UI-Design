@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Alert, TextInput, ScrollView, Text, View, Pressable, StyleSheet, Platform, Modal, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import DiscoverScreen from './src/screens/DiscoverScreen';
 import PortfolioScreen from './src/screens/PortfolioScreen';
 import AlertsScreen from './src/screens/AlertsScreen';
 import { PrimaryButton } from './src/components/Common';
+import { marketRefreshMs } from './src/data/scan';
 import { categoryOf } from './src/data/marketData';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ToolsScreen from './src/screens/ToolsScreen';
@@ -19,7 +20,7 @@ const origin=(process.env.EXPO_PUBLIC_API_URL || (Platform.OS==='android'?'http:
 async function api(path,token,data){
   if (!__DEV__ && !origin.startsWith('https://')) throw Error('Configure an HTTPS API address for this build.');
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),12000);
+  const timer=setTimeout(()=>controller.abort(),path.startsWith('market/')?25000:12000);
   try{
     const response=await fetch(origin+'/api/'+path,{
       credentials:'omit',signal:controller.signal,
@@ -60,6 +61,21 @@ function Shell(){
     } finally {lock.current=false;setBusy(false);}
   }
   async function refresh(){ setUser(await api('me',token.current)); }
+  useEffect(()=>{
+    if(!user)return;
+    const timer=setInterval(async()=>{
+      if(lock.current)return;
+      try{
+        const account=await api('me',token.current);
+        if(token.current)setUser(account);
+        if(selected?.source==='market'){
+          const quote=await api('instruments/'+encodeURIComponent(selected.symbol),token.current);
+          setSelected(current=>current?.symbol===quote.symbol?quote:current);
+        }
+      }catch(error){if(error.status===401)reset();}
+    },marketRefreshMs);
+    return ()=>clearInterval(timer);
+  },[Boolean(user),selected?.symbol]);
   function authenticate(){
     run(async()=>{
       const session=await api(register?'register':'login',null,{email,password});
@@ -105,8 +121,8 @@ function Shell(){
       <PrimaryButton secondary disabled={busy} label={register?'Back to sign in':'Create account'} onPress={()=>setRegister(!register)}/>
     </ScrollView>:<View style={styles.content}>
       {busy&&<Text accessibilityRole="alert" style={styles.copy}>Updating account…</Text>}
-      {tab==='home'&&<HomeScreen {...user} onOpenStock={openStock} onChangeTab={changeTab}/>}
-      {tab==='discover'&&<DiscoverScreen onOpenStock={openStock} onSearchMarket={query=>api('market/search?q='+encodeURIComponent(query),token.current)} onTools={()=>setTab('tools')}/>}
+      {tab==='home'&&<HomeScreen {...user} onOpenStock={openStock} onChangeTab={changeTab} onScan={preset=>api('market/scan?preset='+preset,token.current)}/>}
+      {tab==='discover'&&<DiscoverScreen onOpenStock={openStock} onSearchMarket={query=>api('market/search?q='+encodeURIComponent(query),token.current)} onScan={preset=>api('market/scan?preset='+preset,token.current)} onQuotes={ids=>api('market/quotes?symbols='+encodeURIComponent(ids.join(',')),token.current)} onTools={()=>setTab('tools')}/>}
       {tab==='tools'&&<ToolsScreen profile={user.profile} onBack={()=>setTab('discover')}/>}
       {tab==='profile'&&<ProfileScreen profile={user.profile} busy={busy} onSave={profile=>save('profile',profile,'Broker profile saved','profile')} onBack={()=>setTab('home')}/>}
       {tab==='portfolio'&&<PortfolioScreen {...user} onChangeTab={changeTab} onOpenStock={openStock}/>}

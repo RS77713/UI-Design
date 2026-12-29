@@ -3,13 +3,23 @@ import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-n
 import { PageHeader, SectionHeader, PrimaryButton, DemoBadge, commonStyles } from '../components/Common';
 import StockRow from '../components/StockRow';
 import { colors } from '../theme';
+import { marketRefreshMs } from '../data/scan';
 import { findStock } from '../data/marketData';
 
-export default function HomeScreen({ watchlist, holdings, cash, instruments, onOpenStock, onChangeTab }) {
+export default function HomeScreen({ watchlist, holdings, cash, instruments, onOpenStock, onChangeTab, onScan }) {
   const { width } = useWindowDimensions();
   const narrow = width < 760;
   const watchlistStocks = watchlist.map(id=>instruments[id]||findStock(id)).filter(Boolean);
   const [lesson,setLesson]=React.useState(0);
+  const [movers,setMovers]=React.useState([]);
+  const [marketStatus,setMarketStatus]=React.useState('Loading market prices...');
+  React.useEffect(()=>{
+    async function refresh(){
+      try{const response=await onScan('gainers');setMovers(response.results.slice(0,5));setMarketStatus('Checked '+new Date(response.checkedAt).toLocaleTimeString());}
+      catch{setMarketStatus('Market scan unavailable.');}
+    }
+    refresh();const timer=setInterval(refresh,marketRefreshMs);return ()=>clearInterval(timer);
+  },[]);
   const lessons=[
     ['Price and value','Share price multiplied by the number of shares tells you the company’s market value.'],
     ['The role of cash','Buying shares moves cash into holdings. The commission reduces your total slightly.'],
@@ -64,20 +74,9 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
         </View>
 
         <View style={[commonStyles.card, styles.stepsCard]}>
-          <SectionHeader title="Your next steps" />
-          {[
-            ['1', 'Explore one company', 'Open a stock and read its simple summary.'],
-            ['2', 'Add a price alert', 'Choose a target and check it on the Alerts page.'],
-            ['3', 'Practise a trade', 'Buy shares with simulated money and review the result.'],
-          ].map(([number, title, copy]) => (
-            <View key={number} style={styles.step}>
-              <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{number}</Text></View>
-              <View style={styles.stepText}>
-                <Text style={styles.stepTitle}>{title}</Text>
-                <Text style={styles.stepCopy}>{copy}</Text>
-              </View>
-            </View>
-          ))}
+          <SectionHeader title="Market movers" actionLabel="Open scanner" onAction={()=>onChangeTab('discover')}/>
+          <Text style={styles.sectionCopy}>{marketStatus}</Text>
+          {movers.map(item=><StockRow key={item.id} stock={{...item,symbol:item.id}} compact onPress={()=>onOpenStock(item.id)}/>)}
         </View>
       </View>
     </ScrollView>

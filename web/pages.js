@@ -29,17 +29,17 @@ function chart(s,big=false){
     const [px,py]=points[i-1],m=(x+px)/2;
     return `C${m} ${py},${m} ${y},${x} ${y}`;
   }).join(' ');
-  return `<svg class="${big?'chart':'spark'} ${s.change<0?'negative':'positive'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${s.symbol} illustrative trend, ${values.at(-1)>values[0]?'up':'down'} over ${values.length} sample points">
+  return `<svg class="${big?'chart':'spark'} ${s.change<0?'negative':'positive'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${s.symbol} chart, ${values.at(-1)>values[0]?'up':'down'} over ${values.length} sample points">
     <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".29"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
     ${big?[.2,.5,.8].map(y=>`<path d="M0 ${y*h}H${w}" stroke="currentColor" opacity=".17" stroke-dasharray="4 5"/>`).join(''):''}
-    <path d="${path} L${w-6} ${h} H6 Z" fill="url(#${id})"/>
-    <path d="${path}" stroke="currentColor" stroke-width="${big?3.5:2.5}" fill="none"/>
-    <circle cx="${w-6}" cy="${points.at(-1)[1]}" r="${big?5:3}" fill="currentColor"/></svg>`;
+    <path data-chart-area d="${path} L${w-6} ${h} H6 Z" fill="url(#${id})"/>
+    <path data-chart-line d="${path}" stroke="currentColor" stroke-width="${big?3.5:2.5}" fill="none"/>
+    <circle data-chart-end cx="${w-6}" cy="${points.at(-1)[1]}" r="${big?5:3}" fill="currentColor"/></svg>`;
 }
 const row=s=>`<li data-company="${s.name} ${s.symbol}" data-sector="${s.sector}" data-symbol="${s.symbol}"><a class="stock" href="${href(s)}">
   <span class="mark ${s.symbol}" aria-hidden="true">${s.name[0]}</span><span><b>${s.symbol}</b><small>${s.name}</small></span>
   ${chart(s)}<span class="right"><b>${money(s.price)}</b>${move(s)}</span><span aria-hidden="true">›</span></a></li>`;
-const marketRow=s=>`<li><a class="stock" href="${href(s)}"><span class="mark" aria-hidden="true">${escape(ticker(s)[0])}</span><span><b>${escape(ticker(s))}</b><small>${escape(s.name)}</small></span><span class="right"><b>${money(s.price)}</b><small>${s.stale?'Last saved quote':'Market reference'}</small></span></a></li>`;
+const marketRow=s=>`<li data-market-row="${escape(s.symbol)}"><a class="stock" href="${href(s)}"><span class="mark" aria-hidden="true">${escape(ticker(s)[0])}</span><span><b>${escape(ticker(s))}</b><small>${escape(s.name)}</small></span><span class="right"><b data-market-price>${money(s.price)}</b><span data-market-change class="${s.change<0?'negative':'positive'}">${s.change>0?'+':''}${s.change.toFixed(2)}%</span><small data-market-date>${s.stale?'Last saved quote':'Market reference'}</small></span></a></li>`;
 const list = set=>`<ul class="stocks">${set.filter(Boolean).map(s=>s.source==='market'?marketRow(s):row(s)).join('')}</ul>`;
 const header=(label,title,sub)=>`<header class="intro"><small class="eyebrow">${label}</small><h1>${title}</h1><p>${sub}</p></header>`;
 const link=(url,label,secondary=false)=>`<a class="button${secondary?' secondary':''}" href="${url}">${label}</a>`;
@@ -51,31 +51,49 @@ const lessons=[
 const totals=user=>{
   const held=user.holdings.reduce((n,h)=>n+h.equity,0);
   const margin=user.holdings.reduce((n,h)=>n+h.margin,0);
-  return `<div class="amount">${money(held+user.cash)}</div><p>${money(user.cash)} cash &nbsp; · &nbsp; ${money(held)} position equity</p><p>Reserved margin ${money(margin)}</p><p>Net return <strong class="${held+user.cash<1000?'negative':'positive'}">${money(held+user.cash-1000)}</strong> · Fees paid ${money(user.feesPaid)}</p>`;
+  return `<div class="amount" data-account-total>${money(held+user.cash)}</div><p><span data-account-cash>${money(user.cash)}</span> cash &nbsp; · &nbsp; <span data-account-equity>${money(held)}</span> position equity</p><p>Reserved margin <span data-account-margin>${money(margin)}</span></p><p>Net return <strong data-account-return class="${held+user.cash<1000?'negative':'positive'}">${money(held+user.cash-1000)}</strong> · Fees paid <span data-account-fees>${money(user.feesPaid)}</span></p>`;
 };
 function home(user,step){
-  const featured=stocks[1];
-  return `${header('Practice dashboard', user?'Your practice portfolio':'Learn investing by doing.',user?'Your simulated balance includes cash and holdings.':'Find stocks, practise trades and explore leverage with $1,000 in virtual cash.')}
+  return `${header('Practice dashboard', user?'Your practice portfolio':'Learn investing by doing.',user?'Your simulated balance includes cash and positions. Market values refresh every minute.':'Scan real listed stocks and practise trades with $1,000 in virtual cash.')}
   <div class="grid">
   <section class="panel hero"><div><h2 class="eyebrow">${user?'Total simulated value':'Starting practice cash'}</h2>
   ${user?totals(user):'<div class="amount">$1,000.00</div><p>No deposit or brokerage account needed.</p>'}
-  <div class="actions">${link(user?'/discover':'/register',user?'Explore stocks':'Start practising')}${link(user?'/portfolio':'/discover',user?'View portfolio':'Explore stocks',true)}</div></div></section>
-  <section class="panel featured"><div class="between"><h2>${featured.name}</h2><span class="pill">Demo trend</span></div>
-  <b>${money(featured.price)} &nbsp; ${move(featured)}</b>${chart(featured,true)}<a href="${href(featured)}">Explore NVDA →</a></section>
-  <section class="panel"><div class="between"><h2>${user?'Your watchlist':'Companies to explore'}</h2><a href="/discover">View all →</a></div>
-  ${user && !user.watchlist.length?'<p>Open a company and choose “Add to watchlist” to see it here.</p>':list(user?user.watchlist.map(id=>instrumentFor(user,id)):stocks.slice(0,3))}</section>
+  <div class="actions">${link(user?'/discover':'/register',user?'Scan stocks':'Start practising')}${link(user?'/portfolio':'/discover',user?'View portfolio':'Explore market',true)}</div></div></section>
+  <section class="panel"><div class="between"><h2>Market movers</h2><a href="/discover">Open scanner →</a></div>
+  <p id="home-scan-status" role="status">Loading market data…</p><div id="home-scan-results"></div></section>
+  <section class="panel"><div class="between"><h2>${user?'Your watchlist':'Your first trade'}</h2><a href="/discover">Discover →</a></div>
+  ${user?(!user.watchlist.length?'<p>Scan stocks and save a company to your watchlist. Market quotes refresh every minute.</p>':list(user.watchlist.map(id=>instrumentFor(user,id)))):'<p>Choose a stock from the live scanner. Review its quote, commission and margin before placing a simulated order.</p>'}</section>
   <section class="panel lesson"><small class="eyebrow">Quick lesson · ${step+1} of 3</small><h2>${lessons[step][0]}</h2><p>${lessons[step][1]}</p>
   <a href="/learn?lesson=${step+1}">See an example →</a><hr><h3>USD to EUR</h3>${exchange(1)}<a href="/tools">Trading calculators →</a></section></div>`;
 }
 const exchange=amount=>`<div class="rate" data-usd="${amount}" role="status">Loading reference rate…</div>`;
 function discover(){
-  return `${header('Practice market','Discover companies','Search listed US stocks or explore fixed-price practice instruments.')}
-  <section class="panel"><div class="filters"><label>Company or ticker<input type="search" id="search" placeholder="Try AMD or Apple"></label>
-  <label>Sector<select id="sector"><option value="">All sectors</option>${[...new Set(stocks.map(s=>s.sector))].map(s=>`<option>${s}</option>`).join('')}</select></label></div>
-  <div class="filters scan"><label>Price movement<select id="movement"><option value="">All movements</option><option value="up">Gainers</option><option value="down">Decliners</option></select></label>
-  <label>Sort by<select id="sort"><option value="">Default order</option><option value="gain">Largest gain</option><option value="price">Lowest price</option><option value="value">Lowest P/E</option></select></label></div>
-  <div class="actions"><button type="button" id="search-market">Search all US stocks</button></div><div id="market-results" aria-live="polite"></div><hr>
-  <div class="between"><h2 id="count" aria-live="polite">6 companies</h2><button id="clear" class="secondary" hidden>Clear filters</button></div>${list(stocks)}</section><section class="panel"><h2>Futures and indices</h2><p>Practice contracts use a simple $1 per point multiplier with no expiry or automatic liquidation.</p><ul class="stocks">${practiceContracts.map(s=>`<li><a class="stock" href="${href(s)}"><span class="mark" aria-hidden="true">${escape(s.name[0])}</span><span><b>${escape(s.name)}</b><small>${escape(s.sector)}</small></span><span class="right"><b>${money(s.price)}</b><small>Demo</small></span></a></li>`).join('')}</ul></section>`;
+  return `${header('Market discovery','Stock scanner','Find listed US stocks, compare market movements and place simulated orders. Visible market data refreshes every minute.')}
+  <section class="panel"><h2>Search any supported stock</h2>
+    <div class="filters"><label>Company or ticker<input type="search" id="search" placeholder="Try AMD or Apple"></label><div class="actions search-action"><button type="button" id="search-market">Search all US stocks</button></div></div>
+    <div id="market-results" aria-live="polite"></div></section>
+  <section class="panel"><div class="between"><h2>Market scanner</h2><span class="pill">60-second refresh</span></div>
+    <div class="scan-filters">
+      <label>Market list<select id="scan-preset"><option value="active">Most active</option><option value="gainers">Top gainers</option><option value="losers">Top losers</option><option value="small">Small-cap stocks</option><option value="penny">Penny stocks</option></select></label>
+      <label>Min. share price (USD)<input id="scan-minPrice" type="number" min="0" step="0.01" placeholder="Any"></label>
+      <label>Max. share price (USD)<input id="scan-maxPrice" type="number" min="0" step="0.01" placeholder="Any"></label>
+      <label>Min. daily change (%)<input id="scan-minChange" type="number" step="0.1" placeholder="Any"></label>
+      </div><details class="scan-advanced"><summary>Advanced filters and sorting</summary><div class="scan-filters">
+      <label>Min. volume<input id="scan-minVolume" type="number" min="0" step="1" placeholder="Any"></label>
+      <label>Min. market cap (USD)<input id="scan-minMarketCap" type="number" min="0" step="1" placeholder="Any"></label>
+      <label>Max. market cap (USD)<input id="scan-maxMarketCap" type="number" min="0" step="1" placeholder="Any"></label>
+      <label>Sector<select id="scan-sector"><option value="">All available sectors</option></select></label>
+      <label>Country<select id="scan-country"><option value="">All available countries</option></select></label>
+      <label>Max. P/E<input id="scan-maxPE" type="number" step="0.1" placeholder="Any"></label>
+      <label>Sort by<select id="scan-sort"><option value="">Provider order</option><option value="gain">Largest gain</option><option value="loss">Largest loss</option><option value="price">Lowest price</option><option value="volume">Highest volume</option><option value="cap">Largest market cap</option><option value="pe">Lowest P/E</option></select></label>
+    </div></details><div class="actions"><button id="run-scan">Run scan</button><button class="secondary" id="clear-scan">Clear scan filters</button></div>
+    <p id="scan-status" role="status">Loading market data…</p><div id="scan-results"></div><p>Prices may be delayed or show the last closed trading session. Select a result to review its latest quote and place a simulated trade.</p></section>
+  <section class="panel"><h2>Offline practice examples</h2><p>Fixed sample prices are retained for offline lessons and existing positions.</p>
+    <div class="filters"><label>Sector<select id="sector"><option value="">All sectors</option>${[...new Set(stocks.map(s=>s.sector))].map(s=>`<option>${s}</option>`).join('')}</select></label>
+    <label>Price movement<select id="movement"><option value="">All movements</option><option value="up">Gainers</option><option value="down">Decliners</option></select></label>
+    <label>Sort by<select id="sort"><option value="">Default order</option><option value="gain">Largest gain</option><option value="price">Lowest price</option><option value="value">Lowest P/E</option></select></label></div>
+    <div class="between"><h3 id="count" aria-live="polite">6 companies</h3><button id="clear" class="secondary" hidden>Clear filters</button></div>${list(stocks)}</section>
+  <section class="panel"><h2>Futures and indices</h2><p>Practice contracts use a simple $1 per point multiplier with no expiry or automatic liquidation.</p><ul class="stocks">${practiceContracts.map(s=>`<li><a class="stock" href="${href(s)}"><span class="mark" aria-hidden="true">${escape(s.name[0])}</span><span><b>${escape(s.name)}</b><small>${escape(s.sector)}</small></span><span class="right"><b>${money(s.price)}</b><small>Demo</small></span></a></li>`).join('')}</ul></section>`;
 }
 function tradeDialog(s,user,side){
   const buy=side==='buy';
@@ -86,7 +104,7 @@ function tradeDialog(s,user,side){
   const input=buy?'shares':'sell-shares', estimate=buy?'estimate':'sell-estimate';
   return `<dialog id="${side}" aria-labelledby="${side}-title"><form data-api="/api/${side}" action="/portfolio">
   <small class="eyebrow">Simulated order</small><h2 id="${side}-title">${title} ${escape(s.name)} (${escape(ticker(s))})</h2>
-  <p>${money(s.price)} per unit · ${buy?money(user.cash)+' available':owned+' units owned'}<br><small>${buy?settings.leverage+':1 leverage':'Margin released from the existing position'} · Broker ${escape(user.profile.broker)}</small></p>
+  <p><span data-order-price>${money(s.price)}</span> per unit · ${buy?money(user.cash)+' available':owned+' units owned'}<br><small>${buy?settings.leverage+':1 leverage':'Margin released from the existing position'} · Broker ${escape(user.profile.broker)}</small></p>
   <input type="hidden" name="requestId" value="${randomUUID()}"><input type="hidden" name="symbol" value="${escape(s.symbol)}"><input type="hidden" name="expectedPrice" value="${s.price}"><input type="hidden" name="expectedRevision" value="${user.profile.revision}">
   <label for="${input}">Whole shares</label><div class="stepper">
   <button type="button" data-step="-1" class="secondary" aria-label="One fewer share">−</button>
@@ -101,9 +119,9 @@ function company(s,user,key){
   const owned=user?.holdings.find(h=>h.symbol===s.symbol)?.shares || 0;
   const settings=user?.profile[categoryOf(s)];
   return `${header(escape(s.sector), escape(s.name)+' · '+escape(ticker(s)),escape(s.description))}
-  <div class="grid"><section class="panel"><h2 class="eyebrow">Practice price</h2>
-  <div class="amount">${money(s.price)}</div>${move(s)} ${s.source==='market'?'market move':'demo move'}
-  ${s.source==='market'?`<small>${s.stale?'Last saved quote':'Finnhub quote'} · ${escape(new Date(s.date).toLocaleString())}</small>`:chart(s,true)+`<small>Illustrative series · ${s.points.length} sample points</small>`}
+  <div class="grid"><section class="panel" ${s.source==='market'?`data-live-instrument="${escape(s.symbol)}"`:''}><h2 class="eyebrow">${s.source==='market'?'Market price':'Practice price'}</h2>
+  <div class="amount" data-live-price>${money(s.price)}</div><span data-live-movement>${move(s)}</span> ${s.source==='market'?'daily movement':'demo move'}
+  ${s.source==='market'?`<small data-live-date>${s.stale?'Last saved quote':escape(s.provider)} · ${escape(new Date(s.date).toLocaleString())}</small><div data-live-chart>${s.points?.length>1?chart(s,true):''}</div><small>Recent market observations · refreshed every minute</small>`:chart(s,true)+`<small>Illustrative series · ${s.points.length} sample points</small>`}
   <hr>${exchange(s.price)}
   ${key&&s.source!=='market'&&!s.category?`<h3>Market reference · Finnhub</h3><div data-quote="${s.symbol}" role="status">Loading quote…</div>`:''}
   <p>${s.source==='market'?'Practice orders use the quoted USD reference. Refresh and review if the price changes.':'Practice orders use the fixed example price shown above.'}</p></section>
@@ -127,16 +145,16 @@ function portfolio(user){
   ${link('/discover','Explore stocks')}</section>
   <section class="panel"><h2>Holdings</h2>${user.holdings.length?user.holdings.map(h=>{
     const stock=instrumentFor(user,h.symbol);
-    return `<div class="entry"><span><a href="${href(stock)}">${escape(ticker(stock))}</a><small>${escape(stock.name)}</small></span>
-    <span>${h.shares} × ${money(h.averagePrice)}<small>Exposure ${money(h.notional)}</small><small>Margin ${money(h.margin)}</small></span>
-    <span><b>${money(h.equity)}</b><small class="${h.profit<0?'negative':'positive'}">P/L ${money(h.profit)}</small>${stock.stale?'<small>Last saved quote</small>':''}</span><a href="${href(stock)}">Trade →</a></div>`;
+    return `<div class="entry" data-position="${escape(h.symbol)}"><span><a href="${href(stock)}">${escape(ticker(stock))}</a><small>${escape(stock.name)}</small></span>
+    <span>${h.shares} × ${money(h.averagePrice)}<small data-position-exposure>Exposure ${money(h.notional)}</small><small data-position-margin>Margin ${money(h.margin)}</small></span>
+    <span><b data-position-equity>${money(h.equity)}</b><small data-position-profit class="${h.profit<0?'negative':'positive'}">P/L ${money(h.profit)}</small><small data-position-stale>${stock.stale?'Last saved quote':''}</small></span><a href="${href(stock)}">Trade →</a></div>`;
   }).join(''):'<p>Choose Practice buy on an instrument page to add your first holding.</p>'}</section>
   <section class="panel"><h2>Practice order history</h2>${user.trades.map(t=>`<div class="entry"><time>${new Date(t.created_at).toISOString().slice(0,10)} UTC</time><b>${t.side==='sell'?'Sold':'Bought'} <span>${t.shares} × ${escape(t.symbol.replace(/^MKT:/,''))}</span></b><span>${money(t.shares*t.price)}<small>Fee ${money(t.fee)} · ${t.side==='sell'?'Cash received':'Cash charged'} ${money(t.net)}</small><small>Margin ${money(t.margin)}</small></span></div>`).join('')||'<p>No orders yet.</p>'}</section>`;
 }
 function alerts(user){
-  return `${header('Alerts','Price targets','Checked against the reference prices whenever you open this page. No external notifications.')}
+  return `${header('Alerts','Price targets','Checked against reference prices every minute while this page is open. No external notifications.')}
   <section class="panel"><div class="between"><h2>Saved alerts</h2><a href="/discover">Add from Discover →</a></div>
-  ${user.alerts.map(a=>`<div class="entry"><span><a href="${href(instrumentFor(user,a.symbol))}">${escape(ticker(instrumentFor(user,a.symbol)))}</a> above ${money(a.target)}<small>${!a.enabled?'Paused':instrumentFor(user,a.symbol).price>a.target?'Target exceeded':'Below or at target'} · Reference price ${money(instrumentFor(user,a.symbol).price)}</small></span>
+  ${user.alerts.map(a=>`<div class="entry" data-alert-id="${a.id}"><span><a href="${href(instrumentFor(user,a.symbol))}">${escape(ticker(instrumentFor(user,a.symbol)))}</a> above ${money(a.target)}<small data-alert-status>${!a.enabled?'Paused':instrumentFor(user,a.symbol).price>a.target?'Target exceeded':'Below or at target'} · Reference price ${money(instrumentFor(user,a.symbol).price)}</small></span>
   <form data-api="/api/alerts/${a.id}" data-message="Alert updated" class="actions"><button name="action" value="${a.enabled?'disable':'enable'}" class="secondary">${a.enabled?'Pause':'Resume'}</button><button name="action" value="remove" class="danger">Remove</button></form></div>`).join('')||'<p>No alerts yet. Open a company and select Set price alert.</p>'}</section>`;
 }
 function tools(symbol,selected,user){
@@ -230,7 +248,7 @@ export function pages(app,db,origin,key,market){
     <meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/assets/preview.png"><meta property="og:image:alt" content="StockStart practice portfolio">
     ${publicPaths.includes(path)?'':'<meta name="robots" content="noindex">'}
     <link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/style.css"><script type="module" src="/assets/client.js"></script></head>
-    <body data-lesson="${path==='/learn'?step+1:''}"><a class="skip" href="#main">Skip to content</a>
+    <body data-account-view="${user&&['/','/portfolio','/alerts'].includes(path)?'true':'false'}" data-lesson="${path==='/learn'?step+1:''}"><a class="skip" href="#main">Skip to content</a>
     <header class="top"><div class="bar"><a class="logo" href="/"><img src="/assets/logo.svg" height="36" width="36" alt="">Stock<span>Start</span></a>
     <nav aria-label="Main">${Object.entries(nav).map(([p,name])=>`<a href="${p}" ${active===p?'aria-current="page"':''}>${icon(name)}${name}</a>`).join('')}</nav>
     <div class="account">${user?`<a class="profile-link" href="/profile" ${path==='/profile'?'aria-current="page"':''}>Profile</a><form data-api="/api/logout" action="/" data-message="Signed out"><button class="secondary" title="${escape(user.email)}">Sign out</button></form>`:link('/login','Sign in',true)}</div></div></header>

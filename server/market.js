@@ -1,3 +1,4 @@
+import {scanMarket,yahooSearch,yahooQuote} from './scanner.js';
 const cache = new Map();
 async function read(key, url, headers, transform, ttl) {
   const prior = cache.get(key);
@@ -22,18 +23,26 @@ export function exchange() {
   }, 3600000);
 }
 
-export function quote(symbol, key) {
+function finnhubQuote(symbol, key) {
   return read('quote:'+symbol, 'https://finnhub.io/api/v1/quote?symbol=' + encodeURIComponent(symbol),
     { 'X-Finnhub-Token': key }, row => {
       if (!Number.isFinite(row.c) || row.c <= 0 || !Number.isSafeInteger(row.t) || row.t <= 0) throw new Error('Missing quote');
-      return { price: row.c, change: Number.isFinite(row.dp)?row.dp:0, date: new Date(row.t * 1000).toISOString() };
+      return { price: row.c, change: Number.isFinite(row.dp)?row.dp:0, source:'Finnhub', date: new Date(row.t * 1000).toISOString() };
     }, 60000);
 }
 
-export function search(query,key) {
+function finnhubSearch(query,key) {
   return read('search:'+query.toLowerCase(), 'https://finnhub.io/api/v1/search?exchange=US&q='+encodeURIComponent(query),
     {'X-Finnhub-Token':key}, data=>{
       if(!Array.isArray(data?.result))throw new Error('Invalid search response');
       return data.result;
     },300000);
 }
+
+export async function quote(symbol,key) {
+  try{return await yahooQuote(symbol);}catch(error){if(!key)throw error;return finnhubQuote(symbol,key);}
+}
+export async function search(query,key) {
+  try{return await yahooSearch(query);}catch(error){if(!key)throw error;return finnhubSearch(query,key);}
+}
+export const scan=scanMarket;
