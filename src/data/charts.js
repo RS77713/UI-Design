@@ -43,10 +43,11 @@ export const studyDefs={
   stddev:{label:'Standard deviation',pane:'lower',params:[param('period','Length',20)]}
 };
 export const newStudy=id=>({id,...Object.fromEntries(studyDefs[id].params.map(p=>[p.key,p.value]))});
-export const defaultChart=()=>({range:'5D',interval:'15m',style:'candles',scale:'normal',grid:true,studies:[newStudy('volume'),newStudy('ema')]});
+export const defaultChart=()=>({range:'5D',interval:'15m',style:'candles',scale:'normal',grid:true,strategyId:null,studies:[newStudy('volume'),newStudy('ema')]});
 export function validChartSettings(value){
   if(!value||typeof value!=='object'||!Object.hasOwn(ranges,value.range)||!ranges[value.range].intervals.includes(value.interval)||
      !chartStyles.some(([id])=>id===value.style)||!['normal','log','percent'].includes(value.scale)||typeof value.grid!=='boolean'||!Array.isArray(value.studies))return null;
+  if(value.strategyId!==undefined&&value.strategyId!==null&&(typeof value.strategyId!=='string'||!/^[-a-z0-9]{1,48}$/.test(value.strategyId)))return null;
   if(value.studies.length>Object.keys(studyDefs).length||new Set(value.studies.map(s=>s?.id)).size!==value.studies.length)return null;
   const studies=[];
   for(const study of value.studies){
@@ -60,7 +61,7 @@ export function validChartSettings(value){
     if(['macd','ppo'].includes(study.id)&&normalized.fast>=normalized.slow)return null;
     studies.push(normalized);
   }
-  return {range:value.range,interval:value.interval,style:value.style,scale:value.scale,grid:value.grid,studies};
+  return {range:value.range,interval:value.interval,style:value.style,scale:value.scale,grid:value.grid,strategyId:value.strategyId??null,studies};
 }
 export function normalizeChartSettings(value){return validChartSettings(value)||defaultChart();}
 

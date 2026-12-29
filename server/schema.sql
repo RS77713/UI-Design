@@ -61,3 +61,12 @@ CREATE TABLE IF NOT EXISTS chart_levels (
   levels jsonb NOT NULL DEFAULT '[]',
   PRIMARY KEY(account_id,symbol)
 );
+CREATE TABLE IF NOT EXISTS portfolio_snapshots (
+  account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+  minute bigint NOT NULL,
+  observed_at timestamptz NOT NULL,
+  cash bigint NOT NULL,
+  equity bigint NOT NULL,
+  stale boolean NOT NULL DEFAULT false,
+  PRIMARY KEY(account_id,minute)
+);

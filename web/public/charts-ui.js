@@ -1,4 +1,5 @@
-import { createChart,CandlestickSeries,BarSeries,LineSeries,AreaSeries,HistogramSeries,ColorType,PriceScaleMode,LineStyle,CrosshairMode } from '/assets/vendor/lightweight-charts.mjs';
+import { findStrategy,strategyChartSettings,evaluateStrategy,describeRule,describeSetup } from '/shared/strategies.js';
+import { createChart,createSeriesMarkers,CandlestickSeries,BarSeries,LineSeries,AreaSeries,HistogramSeries,ColorType,PriceScaleMode,LineStyle,CrosshairMode } from '/assets/vendor/lightweight-charts.mjs';
 import { ranges,chartStyles,studyDefs,newStudy,defaultChart,normalizeChartSettings,validChartSettings,calculateStudies,heikinAshi,gainColor,lossColor } from '/shared/charts.js';
 
 const root=document.querySelector('[data-chart-workspace]');
@@ -8,6 +9,7 @@ if(root){
   const canvas=$('#chart-canvas'),readout=$('#chart-readout'),legend=$('#chart-study-legend'),status=$('#chart-status'),saveStatus=$('#chart-save-status');
   const money=n=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4}):'—';
   const date=time=>new Date(time*1000).toLocaleString();
+  let activeStrategy=null;
   let settings=defaultChart(),levels=[],history=null,chart=null,primary=null,studies=[],chartRange='',pending=0,controller=null,picking=false,saveChain=Promise.resolve(),saveSerial=0;
   async function api(path,body,signal){
     const response=await fetch('/api/chart/'+path,{method:body===undefined?'GET':'POST',
@@ -123,6 +125,14 @@ if(root){
       else primary=chart.addSeries(LineSeries,{...mainOptions,color:'#8dbaff',lineWidth:2});
       primary.setData(data);
     }
+    if(activeStrategy){
+      const result=evaluateStrategy(activeStrategy,bars,{interval:settings.interval,hasVolume:history.hasVolume});
+      const markers=result.triggers.slice(-50).flatMap(trigger=>[
+        ...(trigger.entry?[{time:trigger.time,position:'belowBar',color:'#83baff',shape:'arrowUp',text:'Entry'}]:[]),
+        ...(trigger.exit?[{time:trigger.time,position:'aboveBar',color:'#f4bd69',shape:'arrowDown',text:'Exit'}]:[])
+      ]);
+      if(markers.length)createSeriesMarkers(primary,markers);
+    }
     chart.priceScale('right',0).applyOptions({mode:settings.scale==='log'?PriceScaleMode.Logarithmic:settings.scale==='percent'?PriceScaleMode.Percentage:PriceScaleMode.Normal});
     for(const l of levels)primary.createPriceLine({price:l.price,color:'#e6c16c',lineWidth:1,lineStyle:LineStyle.Dashed,axisLabelVisible:true,title:l.label||'Level'});
     let pane=0;
@@ -150,7 +160,7 @@ if(root){
       const price=primary.coordinateToPrice(param.point.y);
       if(Number.isFinite(price)&&price>0){picking=false;$('#chart-pick-level').setAttribute('aria-pressed','false');$('#chart-pick-level').textContent='Pick on chart';addLevel(price,$('#chart-level-label').value);}
     });
-    readCandle(bars.at(-1));displayLegend();table();
+    readCandle(bars.at(-1));displayLegend();table();renderStrategy();
     if(!fit&&previous)chart.timeScale().setVisibleLogicalRange(previous);
     else chart.timeScale().fitContent();
   }
@@ -171,6 +181,28 @@ if(root){
       status.textContent=error.message+(history&&chartRange===requested?' Previous chart remains visible.':'');
     }
   }
+  function renderStrategy(){
+    const area=$('#chart-strategy-result');
+    area.hidden=!activeStrategy;
+    if(!activeStrategy)return;
+    const result=history&&chartRange===settings.range+'/'+settings.interval?evaluateStrategy(activeStrategy,history.bars,{interval:settings.interval,hasVolume:history.hasVolume}):null;
+    const lines=[
+      ['Rule setup',describeSetup(activeStrategy)],
+      ['Entry',describeRule(activeStrategy.entry)],
+      ['Exit',describeRule(activeStrategy.exit)],
+      ['Historical result',result?.latest?new Date(result.latest.time*1000).toLocaleString()+' · '+(result.latest.entry?'Entry condition met':result.latest.exit?'Exit condition met':'Neither trigger met')+' · '+result.entries+' entry and '+result.exits+' exit triggers in '+result.observations+' evaluated candles. Blue and amber arrows mark historical entry and exit conditions.':'Waiting for sufficient valid candle history.'],
+      ['Example',activeStrategy.example],
+      ['Limitations',activeStrategy.limitations]
+    ];
+    area.replaceChildren(...lines.map(([label,copy])=>{const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=label+' · ';p.append(strong,document.createTextNode(copy));return p;}));
+  }
+  function applyStrategy(id){
+    const strategy=findStrategy(id);if(!strategy)return;
+    activeStrategy=strategy;$('#chart-strategy').value=id;
+    setSettings(strategyChartSettings(strategy,settings),{reload:true});renderStrategy();
+  }
+  $('#chart-apply-strategy').onclick=()=>applyStrategy($('#chart-strategy').value);
+  $('#chart-strategy').onchange=()=>{if(!$('#chart-strategy').value){activeStrategy=null;setSettings({...settings,strategyId:null});renderStrategy();}};
   function togglePanel(name,open){
     const panel=$('#chart-'+name),button=$('#chart-'+(name==='indicators'?'indicator':'level')+'-toggle');
     panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
@@ -200,10 +232,11 @@ if(root){
     picking=!picking;$('#chart-pick-level').setAttribute('aria-pressed',String(picking));$('#chart-pick-level').textContent=picking?'Select a price':'Pick on chart';
   };
   $('#chart-clear').onclick=()=>{
+    activeStrategy=null;$('#chart-strategy').value='';renderStrategy();
     levels=[];save('levels/'+encodeURIComponent(symbol),{levels});
-    setSettings({...settings,studies:[]});
+    setSettings({...settings,strategyId:null,studies:[]});
   };
-  $('#chart-reset').onclick=()=>{levels=[];save('levels/'+encodeURIComponent(symbol),{levels});setSettings(defaultChart(),{reload:true});};
+  $('#chart-reset').onclick=()=>{activeStrategy=null;$('#chart-strategy').value='';renderStrategy();levels=[];save('levels/'+encodeURIComponent(symbol),{levels});setSettings(defaultChart(),{reload:true});};
   function zoom(factor){
     const range=chart?.timeScale().getVisibleLogicalRange();if(!range)return;
     const center=(range.from+range.to)/2,size=Math.max(5,(range.to-range.from)*factor);chart.timeScale().setVisibleLogicalRange({from:center-size/2,to:center+size/2});
@@ -220,10 +253,12 @@ if(root){
     const controls=[...root.querySelectorAll('button:not([data-help]),select,input')];
     controls.forEach(control=>control.disabled=true);
     if(signedIn){
-      try{const [layout,savedLevels]=await Promise.all([api('preferences'),api('levels/'+encodeURIComponent(symbol))]);settings=normalizeChartSettings(layout);levels=savedLevels;saveStatus.textContent='Chart settings loaded from your account.';}
+      try{const [layout,savedLevels]=await Promise.all([api('preferences'),api('levels/'+encodeURIComponent(symbol))]);settings=normalizeChartSettings(layout);activeStrategy=findStrategy(settings.strategyId)||null;$('#chart-strategy').value=activeStrategy?.id||'';levels=savedLevels;saveStatus.textContent='Chart settings loaded from your account.';}
       catch(error){saveStatus.textContent='Could not load saved chart settings. '+error.message;}
     }
-    syncControls();controls.forEach(control=>control.disabled=false);loadHistory(true);
+    syncControls();controls.forEach(control=>control.disabled=false);
+    const requested=new URLSearchParams(location.search).get('strategy');
+    if(findStrategy(requested))applyStrategy(requested);else loadHistory(true);
   }
   initialize();
   setInterval(()=>{if(!document.hidden)loadHistory(false);},60000);

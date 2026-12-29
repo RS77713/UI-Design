@@ -48,7 +48,7 @@ test('public HTML, metadata, sitemaps and private route redirects',async()=>{
     assert.equal(html.match(/<h1>/g).length,1);
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
   }
-  assert.equal(titles.size,15);
+  assert.equal(titles.size,16);
   assert.match(await (await fetch(base+'/robots.txt')).text(),/Sitemap/);
 });
 test('password rules and origin checks',async()=>{
@@ -196,7 +196,7 @@ test('mobile session and order references',async()=>{
 });
 test('chart preferences and price levels persist across sessions and remain private',async()=>{
   assert.equal((await api('chart/preferences')).status,401);
-  const prefs={...defaultChart(),style:'heikin',studies:[newStudy('rsi'),{id:'ema',period:45}]};
+  const prefs={...defaultChart(),style:'heikin',strategyId:'rsi-recovery',studies:[newStudy('rsi'),{id:'ema',period:45}]};
   assert.equal((await api('chart/preferences', {...prefs,interval:'bad'},first)).status,400);
   assert.equal((await api('chart/preferences',prefs,first)).status,200);
   assert.equal((await api('chart/levels/MKT:AMD',{levels:[{price:100,label:'Reference'}]},first)).status,200);
@@ -216,6 +216,19 @@ test('chart preferences and price levels persist across sessions and remain priv
   assert.equal(demo.demo,true);
   assert.equal(demo.hasVolume,false);
   assert.equal((await api('chart/history/NVDA?range=5D&interval=1mo')).status,400);
+});
+test('portfolio history records observed account values and stays private',async()=>{
+  assert.equal((await api('portfolio/history')).status,401);
+  assert.equal((await api('portfolio/history?range=bad',null,first)).status,400);
+  const a=await getMe(first),b=await getMe(second);
+  const firstHistory=await (await api('portfolio/history?range=ALL',null,first)).json();
+  const secondHistory=await (await api('portfolio/history?range=ALL',null,second)).json();
+  assert.equal(firstHistory.points[0].total,1000);
+  assert.equal(firstHistory.points.at(-1).total,a.cash+a.holdings.reduce((n,h)=>n+h.equity,0));
+  assert.equal(secondHistory.points.at(-1).total,b.cash+b.holdings.reduce((n,h)=>n+h.equity,0));
+  assert.notEqual(firstHistory.points.at(-1).cash,secondHistory.points.at(-1).cash);
+  const sameAccount=session(await api('login',credentials));
+  assert.deepEqual((await (await api('portfolio/history?range=ALL',null,sameAccount)).json()).points,firstHistory.points);
 });
 test('logout and expiration invalidate server sessions',async()=>{
   await api('logout',{},first);

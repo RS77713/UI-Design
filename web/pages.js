@@ -4,6 +4,8 @@ import { parse } from 'cookie';
 import { stocks,findStock,practiceContracts,demoInstruments,categoryOf } from '../src/data/marketData.js';
 import { marketCategories,defaultProfile } from '../src/data/broker.js';
 import { info,helpDialog,guide } from './help.js';
+import { portfolioChart } from './portfolio-chart.js';
+import { strategyLibrary } from './strategy-library.js';
 import { chartWorkspace } from './chart-workspace.js';
 import { summary } from '../server/portfolio.js';
 
@@ -13,7 +15,10 @@ const assetVersion=createHash('sha256')
   .update(readFileSync(new URL('./public/charts-ui.js',import.meta.url)))
   .update(readFileSync(new URL('../src/data/charts.js',import.meta.url)))
   .update(readFileSync(new URL('../src/data/help.js',import.meta.url)))
+  .update(readFileSync(new URL('../src/data/strategies.js',import.meta.url)))
   .update(readFileSync(new URL('./public/help-ui.js',import.meta.url)))
+  .update(readFileSync(new URL('./public/portfolio-ui.js',import.meta.url)))
+  .update(readFileSync(new URL('../src/data/portfolio-chart.js',import.meta.url)))
   .digest('hex').slice(0,12);
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const percent = n=>(n>0?'+':'')+n.toFixed(2)+'%';
@@ -22,11 +27,12 @@ const symbols = {
   Home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   Discover:'M20 20L16 16M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5',
   Portfolio:'M4 20V12H7V20ZM11 20V4H14V20ZM18 20V8H21V20Z',
+  Strategies:'M3 19V5M3 19H21M6 15L11 10L15 13L21 6',
   Alerts:'M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20'
 };
-const nav = {'/':'Home','/discover':'Discover','/portfolio':'Portfolio','/alerts':'Alerts'};
+const nav = {'/':'Home','/discover':'Discover','/portfolio':'Portfolio','/strategies':'Strategies','/alerts':'Alerts'};
 const routes = Object.fromEntries(demoInstruments.map(s=>['/stocks/'+s.symbol.toLowerCase(),s]));
-const publicPaths = ['/', '/discover','/learn','/tools','/guide', ...Object.keys(routes)];
+const publicPaths = ['/', '/discover','/learn','/tools','/guide','/strategies', ...Object.keys(routes)];
 const icon = label=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[label]}"/></svg>`;
 const href = s=>s.symbol.startsWith('MKT:')?'/market/'+encodeURIComponent(s.symbol.slice(4).toLowerCase()):'/stocks/'+encodeURIComponent(s.symbol.toLowerCase());
 const ticker=s=>s.ticker||s.symbol;
@@ -70,13 +76,15 @@ function home(user,step){
   <div class="grid">
   <section class="panel hero"><div><h2 class="eyebrow">${user?'Total simulated value':'Starting practice cash'} ${info('balance')}</h2>
   ${user?totals(user):'<div class="amount">$1,000.00</div><p>No deposit or brokerage account needed.</p>'}
+  ${portfolioChart(user)}
   <div class="actions">${link(user?'/discover':'/register',user?'Scan stocks':'Start practising')}${link(user?'/portfolio':'/discover',user?'View portfolio':'Explore market',true)}</div></div></section>
   <section class="panel"><div class="between"><h2>Market movers ${info("scanner")}</h2><a href="/discover">Open scanner →</a></div>
   <p id="home-scan-status" role="status">Loading market data…</p><div id="home-scan-results"></div></section>
+  <section class="panel strategy-home"><div><small class="eyebrow">Strategy library</small><h2>Explore trading strategies</h2><p>30 strategies with indicator settings, entry and exit functions, worked examples and chart presets.</p><div class="actions">${link("/strategies","Browse strategies")}${link("/guide","Learn indicators",true)}</div></div></section>
   <section class="panel"><div class="between"><h2>${user?'Your watchlist':'Your first trade'} ${info(user?"watchlist":"trade")}</h2><a href="/discover">Discover →</a></div>
   ${user?(!user.watchlist.length?'<p>Scan stocks and save a company to your watchlist. Market quotes refresh every minute.</p>':list(user.watchlist.map(id=>instrumentFor(user,id)))):'<p>Choose a stock from the live scanner. Review its quote, commission and margin before placing a simulated order.</p>'}</section>
   <section class="panel lesson"><small class="eyebrow">Quick lesson · ${step+1} of 3</small><h2>${lessons[step][0]}</h2><p>${lessons[step][1]}</p>
-  <a href="/learn?lesson=${step+1}">See an example →</a><hr><h3>USD to EUR ${info("currency")}</h3>${exchange(1)}<a href="/tools">Trading calculators →</a><p><a href="/guide">Trading guide · tips, logic and 30 studies →</a></p></section></div>`;
+  <a href="/learn?lesson=${step+1}">See an example →</a><hr><h3>USD to EUR ${info("currency")}</h3>${exchange(1)}<a href="/tools">Trading calculators →</a><p><a href="/guide">Trading guide and indicators →</a></p></section></div>`;
 }
 const exchange=amount=>`<div class="rate" data-usd="${amount}" role="status">Loading reference rate…</div>`;
 function discover(){
@@ -153,7 +161,7 @@ function company(s,user,key){
 }
 function portfolio(user){
   return `${header('Portfolio','Your holdings','Review cash, exposure and unrealised position P/L in dollars and percentage. Portfolio return includes paid commissions.')}
-  <section class="panel hero"><h2 class="eyebrow">Total simulated value ${info("balance")}</h2>${totals(user)}
+  <section class="panel hero"><h2 class="eyebrow">Total simulated value ${info("balance")}</h2>${totals(user)}${portfolioChart(user)}
   ${user.cash<0?'<p class="negative">Negative cash. Close positions to reduce exposure. This simulator does not model automatic liquidation.</p>':''}
   ${link('/discover','Explore stocks')}</section>
   <section class="panel"><h2>Holdings ${info("pnl")}</h2><p>Exposure ${info("exposure")} · Margin ${info("margin")} · Return on margin ${info("marginReturn")}</p>${user.holdings.length?user.holdings.map(h=>{
@@ -245,6 +253,7 @@ export function pages(app,db,origin,key,market){
     const [label,description,render]=stock?[stock.name+' ('+ticker(stock)+')',stock.description+' Learn using a simulated '+stock.symbol+' order.',()=>company(stock,user,key)]:({
       '/':['Home','Practise investing with virtual cash, short lessons, a personal watchlist and simulated trades.',()=>home(user,step)],
       '/discover':['Discover','Search US stocks, filter sample companies and explore futures and indices.',discover],
+      '/strategies':['Trading strategies','Explore 30 detailed practice strategies with chart settings, rules and examples.',strategyLibrary],
       '/guide':['Trading guide','Trading tips, simulated trading logic and 30 technical studies.',guide],
       '/tools':['Trading calculators','Calculate hypothetical trading returns and stock splits.',()=>tools(req.query.symbol,selectedTool,user)],
       '/learn':[lessons[step][0],lessons[step][1],()=>learn(step)],
@@ -270,7 +279,7 @@ export function pages(app,db,origin,key,market){
     <main id="main" tabindex="-1">
     ${path!=='/'?`<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${stock?'<a href="/discover">Discover</a> / ':''}<span aria-current="page">${escape(label)}</span></nav>`:''}
     <div id="status" role="status"></div>${render()}</main>
-    <footer><span>Practice only · Simulated USD · No real trades</span><a href="/learn">Lessons</a><a href="/tools">Calculators</a><a href="/guide">Trading guide</a>${user?'<a href="/profile">Broker profile</a>':''}<button class="plain" data-open="cookies">Cookie preferences</button></footer>
+    <footer><span>Practice only · Simulated USD · No real trades</span><a href="/learn">Lessons</a><a href="/tools">Calculators</a><a href="/guide">Trading guide</a><a href="/strategies">Trading strategies</a>${user?'<a href="/profile">Broker profile</a>':''}<button class="plain" data-open="cookies">Cookie preferences</button></footer>
     ${prefs}${helpDialog}</body></html>`);
   });
   app.use((req,res)=>res.status(404).type('html').send('<title>Page missing · StockStart</title><h1>Page not found</h1><a href="/">Return home</a>'));

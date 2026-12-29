@@ -2,6 +2,7 @@ import { rateLimit } from 'express-rate-limit';
 import { one } from './db.js';
 import { problem,requireAccount } from './auth.js';
 import { findStock } from '../src/data/marketData.js';
+import { findStrategy } from '../src/data/strategies.js';
 import { ranges,normalizeChartSettings,validChartSettings } from '../src/data/charts.js';
 
 function allowedSymbol(symbol){
@@ -30,7 +31,7 @@ export function chartRoutes(app,db,market,provider,key){
   });
   app.post('/api/chart/preferences',requireAccount,async(req,res)=>{
     const settings=validChartSettings(req.body);
-    if(!settings)throw problem(400,'Choose valid chart settings and study lengths.');
+    if(!settings||(settings.strategyId&&!findStrategy(settings.strategyId)))throw problem(400,'Choose valid chart settings and study lengths.');
     await db.query('UPDATE accounts SET chart_preferences=$1 WHERE id=$2',[JSON.stringify(settings),req.account.id]);
     res.json(settings);
   });

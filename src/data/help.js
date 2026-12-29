@@ -35,6 +35,7 @@ export const studyHelp = {
 
 const topic = (title, body) => ({ title, body });
 export const helpTopics = {
+  portfolioHistory: topic('Portfolio performance history','Shows account value recorded while StockStart is in use, including available cash, position equity and commissions. The chart begins at the initial $1,000 and does not invent price history for periods before recorded observations. Market quotes can be delayed.'),
   balance: topic('Total simulated value','Available cash plus current position equity. Starts at $1,000. It changes with market prices and commissions. No real money is held.'),
   cash: topic('Available cash','The virtual money available for new orders. An order reserves margin and charges its commission. Selling releases margin and realizes the change in price.'),
   equity: topic('Position equity','Original reserved margin plus unrealised profit or loss. Equity can become negative in this simulator.'),

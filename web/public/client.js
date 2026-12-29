@@ -1,3 +1,4 @@
+import { refreshPortfolio } from './portfolio-ui.js';
 import { filterScan,marketRefreshMs } from '/shared/scan.js';
 import { compareStocks, estimateTrade, priceScenario, splitScenario } from '/shared/trading.js';
 import { findStock } from '/shared/marketData.js';
@@ -296,6 +297,7 @@ async function refreshAccount(){
   if(document.body.dataset.accountView!=='true')return;
   try{
     const user=await request('/api/me');
+    refreshPortfolio();
     const equity=user.holdings.reduce((n,h)=>n+h.equity,0),margin=user.holdings.reduce((n,h)=>n+h.margin,0);
     for(const [field,value] of Object.entries({total:user.cash+equity,cash:user.cash,equity,margin,return:user.cash+equity-1000,fees:user.feesPaid}))write('[data-account-'+field+']',fmt.format(value));
     const totalReturn=$('[data-account-return]');if(totalReturn){const value=user.cash+equity-1000;totalReturn.textContent=fmt.format(value)+' ('+signed(value/1000*100)+')';changeClass(totalReturn,value);}
@@ -379,3 +381,28 @@ async function market(element) {
   }
 }
 document.querySelectorAll('[data-usd],[data-quote]').forEach(market);
+
+const strategyQuery=$('#strategy-query'),strategyCategory=$('#strategy-category');
+if(strategyQuery&&strategyCategory){
+  const cards=[...document.querySelectorAll('[data-strategy-card]')];
+  function filterStrategies(){
+    const query=strategyQuery.value.trim().toLowerCase(),category=strategyCategory.value;
+    for(const card of cards)card.hidden=Boolean(query&&!card.dataset.search.includes(query)||category&&card.dataset.category!==category);
+    const total=cards.filter(card=>!card.hidden).length;
+    $('#strategy-count').textContent=total+(total===1?' strategy':' strategies');
+    $('#strategy-empty').hidden=total!==0;
+  }
+  strategyQuery.addEventListener('input',filterStrategies);
+  strategyCategory.addEventListener('change',filterStrategies);
+  const tickerInput=$('#strategy-ticker');
+  tickerInput?.addEventListener('input',()=>{
+    const ticker=tickerInput.value.trim().toUpperCase();
+    const valid=/^[A-Z0-9][A-Z0-9.-]{0,15}$/.test(ticker);
+    $('#strategy-ticker-hint').textContent=valid?'Use a supported US ticker.':'Enter a valid ticker such as AAPL, TSLA or AMD.';
+    tickerInput.setAttribute('aria-invalid',String(!valid));
+    for(const link of document.querySelectorAll('[data-strategy-link]')){
+      if(valid){link.href='/market/'+encodeURIComponent(ticker.toLowerCase())+'?strategy='+link.dataset.strategyLink;link.textContent='Try on '+ticker+' chart';link.removeAttribute('aria-disabled');}
+      else{link.removeAttribute('href');link.textContent='Choose a valid ticker';link.setAttribute('aria-disabled','true');}
+    }
+  });
+}

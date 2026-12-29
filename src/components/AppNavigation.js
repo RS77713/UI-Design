@@ -7,6 +7,7 @@ export const navItems = [
   { key: 'home', label: 'Home', short: 'H' },
   { key: 'discover', label: 'Discover', short: 'D' },
   { key: 'portfolio', label: 'Portfolio', short: 'P' },
+  { key: 'strategies', label: 'Strategies', short: 'S' },
   { key: 'alerts', label: 'Alerts', short: 'A' },
 ];
 

@@ -2,12 +2,13 @@ import React from 'react';
 import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, SectionHeader, PrimaryButton, DemoBadge, commonStyles } from '../components/Common';
 import {InfoLabel,InfoButton} from '../components/InfoButton';
+import PortfolioHistory from '../components/PortfolioHistory';
 import StockRow from '../components/StockRow';
 import { colors } from '../theme';
 import { marketRefreshMs } from '../data/scan';
 import { findStock } from '../data/marketData';
 
-export default function HomeScreen({ watchlist, holdings, cash, instruments, onOpenStock, onChangeTab, onScan }) {
+export default function HomeScreen({ watchlist, holdings, cash, instruments, onOpenStock, onChangeTab, onScan, onHistory }) {
   const { width } = useWindowDimensions();
   const narrow = width < 760;
   const watchlistStocks = watchlist.map(id=>instruments[id]||findStock(id)).filter(Boolean);
@@ -48,6 +49,7 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
               <Text style={[styles.gain,{color:colors.textMuted}]}>${cash.toFixed(2)} cash · ${current.toFixed(2)} position equity</Text>
             </View>
           </View>
+          <PortfolioHistory onHistory={onHistory}/>
           <View style={styles.balanceActions}>
             <PrimaryButton label="Explore stocks" onPress={() => onChangeTab('discover')} />
             <PrimaryButton label="View portfolio" secondary onPress={() => onChangeTab('portfolio')} />
@@ -65,6 +67,7 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
         </View>
       </View>
 
+      <View style={[commonStyles.card,{marginTop:16}]}><Text style={styles.lessonTitle}>Explore trading strategies</Text><Text style={styles.lessonCopy}>30 strategies with indicator settings, entry and exit functions, worked examples and chart presets.</Text><PrimaryButton label="Browse strategies" onPress={()=>onChangeTab('strategies')}/></View>
       <View style={[styles.mainGrid, narrow && styles.stack]}>
         <View style={[commonStyles.card, styles.watchlistCard]}>
           <SectionHeader title="Your watchlist" actionLabel="Discover more" onAction={() => onChangeTab('discover')} />

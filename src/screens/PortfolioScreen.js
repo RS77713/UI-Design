@@ -1,12 +1,13 @@
 import React from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, SectionHeader, PrimaryButton, commonStyles } from '../components/Common';
+import PortfolioHistory from '../components/PortfolioHistory';
 import {InfoLabel,InfoButton} from '../components/InfoButton';
 import { TickerBadge } from '../components/StockRow';
 import { findStock } from '../data/marketData';
 import { colors } from '../theme';
 
-export default function PortfolioScreen({ holdings, cash, feesPaid, trades, instruments, onChangeTab, onOpenStock }) {
+export default function PortfolioScreen({ holdings, cash, feesPaid, trades, instruments, onChangeTab, onOpenStock, onHistory }) {
   const { width } = useWindowDimensions();
   const narrow = width < 760;
   const rows = holdings.map((holding) => ({ ...holding, stock: instruments[holding.symbol]||findStock(holding.symbol) })).filter((item) => item.stock);
@@ -39,6 +40,7 @@ export default function PortfolioScreen({ holdings, cash, feesPaid, trades, inst
         </View>
       </View>
 
+      <View style={[commonStyles.card,styles.holdingsCard]}><PortfolioHistory onHistory={onHistory}/></View>
       <View style={[commonStyles.card, styles.holdingsCard]}>
         <View style={{flexDirection:'row',gap:6,alignItems:'center',flexWrap:'wrap'}}><Text style={styles.meta}>Holding P/L</Text><InfoButton id="pnl"/><Text style={styles.meta}>Margin return</Text><InfoButton id="marginReturn"/></View>
         <SectionHeader title="Holdings" actionLabel="Explore stocks" onAction={() => onChangeTab('discover')} />

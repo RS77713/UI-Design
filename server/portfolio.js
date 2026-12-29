@@ -3,6 +3,7 @@ import { one } from './db.js';
 import { problem, requireAccount } from './auth.js';
 import { tradeAmounts } from '../src/data/trading.js';
 import { categoryOf } from '../src/data/marketData.js';
+import { recordPortfolio,portfolioHistory } from './portfolio-history.js';
 import { profileFrom, validProfile } from '../src/data/broker.js';
 
 const positionSelect=`SELECT symbol,
@@ -36,6 +37,7 @@ export async function summary(db,account,market) {
     const profit=notional-position.entryCost;
     return {symbol:row.symbol,...position,averagePrice:position.entryCost/position.shares,notional,profit,profitPercent:position.entryCost?profit/position.entryCost*100:0,marginReturnPercent:position.margin?profit/position.margin*100:0,equity:position.margin+profit};
   });
+  await recordPortfolio(db,id,Number(balance.cash),holdings,instruments);
   const profile=profileFrom(balance);
   return {email:account.email,cash:Number(balance.cash)/100,profile,commission:profile.stocks.flat,
     feesPaid:Number(fees.rows[0].total)/100,instruments,
@@ -60,6 +62,7 @@ function checkReference(previous,side,symbol,shares) {
 }
 
 export function portfolioRoutes(app,db,market) {
+  app.get('/api/portfolio/history',requireAccount,async(req,res)=>res.json(await portfolioHistory(db,req.account.id,req.query.range)));
   app.get('/api/me',requireAccount,async(req,res)=>res.json(await summary(db,req.account,market)));
   app.get('/api/profile',requireAccount,async(req,res)=>{
     const row=await one(db,'SELECT broker_profile,profile_revision FROM accounts WHERE id=$1',[req.account.id]);

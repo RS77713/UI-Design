@@ -50,6 +50,24 @@ try {
     assert.ok(!(await page.context().cookies()).some(c=>c.name==='ss_lesson'));
     await page.goto('/');
     await snapshot('dashboard');
+    if(width===1440){
+      await link('Strategies').click();
+      assert.equal(await page.locator('[data-strategy-card]').count(),30);
+      await page.locator('#strategy-query').fill('MACD');
+      assert.ok(await page.locator('[data-strategy-card]:visible').count()>=1);
+      const first=page.locator('[data-strategy-card]:visible').first();
+      await page.locator('#strategy-ticker').fill('AAPL');
+      assert.match(await first.locator('[data-strategy-link]').getAttribute('href'),/market\/aapl/);
+      await page.locator('#strategy-ticker').fill('AMD');
+      await first.locator('summary').click();
+      await first.getByRole('link',{name:'Try on AMD chart'}).click();
+      await page.waitForFunction(()=>document.querySelector('#chart-strategy-result').textContent.includes('evaluated candles'));
+      assert.ok(await page.locator('[data-study-enabled="macd"]').isChecked());
+      await check('strategy-chart');
+      await page.goto('/strategies');
+      await check('strategy-library');
+      await page.goto('/');
+    }
     await link('Discover').click();
     await page.getByRole('searchbox').fill('zzzzz');
     await page.getByText(/No matches/).waitFor();
@@ -127,9 +145,14 @@ try {
     await snapshot('review');
     await button('Confirm practice buy').click();
     await page.getByText('2 × NVDA',{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#portfolio-chart-status').textContent.includes('recorded values'));
+    assert.ok(await page.locator('#portfolio-plot circle').count()>0);
     await check('portfolio');
     await snapshot('holdings');
     await page.getByRole('navigation',{name:'Main'}).getByRole('link',{name:'Home'}).click();
+    await page.waitForFunction(()=>document.querySelector('#portfolio-chart-status').textContent.includes('recorded values'));
+    assert.ok(await page.locator('#portfolio-plot circle').count()>0);
+    await check('dashboard-performance');
     await page.locator('[data-company] a').click();
     await button('Set price alert').click();
     await page.getByLabel('Price above (USD)').fill('-1');

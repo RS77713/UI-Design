@@ -8,9 +8,9 @@ import { PrimaryButton } from './Common';
 import { estimateTrade } from '../data/trading';
 import { colors, shadow } from '../theme';
 
-export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, owned, position, settings, busy, onPracticeBuy, onPracticeSell, onCreateAlert, chartRequest }) {
+export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, owned, position, settings, busy, onPracticeBuy, onPracticeSell, onCreateAlert, chartRequest, initialStrategy }) {
   const { width } = useWindowDimensions();
-  const [mode, setMode] = useState('overview');
+  const [mode, setMode] = useState(initialStrategy?'chart':'overview');
   const [sharesText, setSharesText] = useState('1');
   const [targetText, setTargetText] = useState('');
   const [quoteChanged,setQuoteChanged]=useState(false);
@@ -82,7 +82,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
               ))}
             </View>
 
-            {mode==='chart'&&<AnalysisChart stock={stock} request={chartRequest}/>}
+            {mode==='chart'&&<AnalysisChart stock={stock} request={chartRequest} initialStrategy={initialStrategy}/>}
             {mode === 'overview' && (
               <View style={styles.actionPanel}>
                 <InfoButton id="watchlist"/><Text style={styles.actionTitle}>{isWatched ? 'This company is on your watchlist.' : 'Keep this company easy to find.'}</Text>

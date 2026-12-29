@@ -20,7 +20,9 @@ Open a market instrument from Discover to use interactive OHLC candles, Heikin-A
 
 Sign in to save chart style, range, interval, scale, grid and indicator parameters to your account. Horizontal price levels are saved for individual instruments. Clear chart removes all studies and the current instrument's levels; reset layout restores the default display. The website uses the Apache-2.0-licensed TradingView Lightweight Charts library with attribution. The native app uses the same chart data and calculations.
 
-The portfolio displays each position's unrealised P/L in dollars and percentage of entry notional, with a separate return on margin for leveraged positions. Account net return includes paid commissions. Information buttons open contextual explanations of account values, trading, charts and indicators. The Trading guide includes six practical tips, six trading logic exercises and an explanation of all 30 technical studies.
+The portfolio displays each position's unrealised P/L in dollars and percentage of entry notional, with a separate return on margin for leveraged positions. Account net return includes paid commissions. Information buttons open contextual explanations of account values, trading, charts and indicators. The Trading guide includes practical tips and explanations of the 30 technical studies. Strategies has 30 structured exercises, with precise entry and exit functions, study parameters, examples, limitations, and chart presets. The chart evaluates historical triggers on completed candidate candles and draws markers for them. The selected strategy is stored alongside chart settings.
+
+The home dashboard and portfolio display account value history with day, week, month and all-time ranges. The database records observed account values at minute resolution while the app is in use, and history uses the recorded values and the starting practice balance. It does not reconstruct market valuations before tracking began.
 
 ## Deploy on Render
 

@@ -25,3 +25,25 @@ test('chart preferences and Heikin-Ashi validate input and preserve candle range
   assert.equal(validChartSettings({...defaultChart(),studies:[{id:'macd',fast:26,slow:12,signal:9}]}),null);
   for(const candle of heikinAshi(bars))assert.ok(candle.low<=Math.min(candle.open,candle.close)&&candle.high>=Math.max(candle.open,candle.close));
 });
+
+import { strategies,describeRule,describeSetup,evaluateStrategy,strategyChartSettings } from '../src/data/strategies.js';
+import { portfolioGeometry } from '../src/data/portfolio-chart.js';
+test('each of the 30 strategy rules evaluates historical candles and applies a valid chart preset',()=>{
+  assert.equal(strategies.length,30);
+  for(const s of strategies){
+    assert.ok(describeRule(s.entry).length>4&&describeRule(s.exit).length>4);
+    assert.ok(describeSetup(s).length>3);
+    assert.ok(validChartSettings(strategyChartSettings(s)),s.id);
+    const result=evaluateStrategy(s,bars,{interval:s.interval,hasVolume:true});
+    assert.ok(result.observations>0,s.id);
+    assert.equal(result.latest.time,bars.at(-2).time,s.id);
+    assert.ok(result.entries<=result.observations&&result.exits<=result.observations);
+  }
+  assert.equal(evaluateStrategy(strategies.find(s=>s.id==='vwap-reclaim'),bars,{interval:'1d',hasVolume:false}).observations,0);
+});
+test('portfolio geometry plots real timestamps and includes initial balance even for flat observations',()=>{
+  const geometry=portfolioGeometry([{time:1,total:1000},{time:2,total:999},{time:10,total:998}]);
+  assert.ok(geometry.coordinates[1].x<geometry.coordinates[2].x);
+  assert.ok(geometry.coordinates.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  assert.equal(geometry.negative,true);
+});
