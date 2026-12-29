@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { authentication, problem } from './auth.js';
 import { portfolioRoutes } from './portfolio.js';
 import { createMarket } from './instruments.js';
-import { quote,exchange,search,scan } from './market.js';
+import { chartRoutes } from './charts.js';
+import { quote,exchange,search,scan,history } from './market.js';
 import { findStock, stocks } from '../src/data/marketData.js';
 import { pages } from '../web/pages.js';
 
-export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange,search,scan}, proxy=false }){
+export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={quote,exchange,search,scan,history}, proxy=false }){
   const app = express();
   const secure = origin.startsWith('https://');
   if (proxy) app.set('trust proxy',1);
@@ -19,6 +20,8 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     'default-src':["'self'"],'style-src':["'self'"],'frame-ancestors':["'none'"],
     'upgrade-insecure-requests':secure?[]:null
   }}}));
+  app.get('/assets/vendor/lightweight-charts.mjs',(req,res)=>res.type('application/javascript').sendFile(fileURLToPath(new URL('../node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.mjs',import.meta.url))));
+  app.get('/assets/vendor/lightweight-charts-license.txt',(req,res)=>res.type('text/plain').sendFile(fileURLToPath(new URL('../node_modules/lightweight-charts/LICENSE',import.meta.url))));
   app.use('/shared',express.static(fileURLToPath(new URL('../src/data',import.meta.url)),{maxAge:'1h'}));
   app.use('/assets',express.static(fileURLToPath(new URL('../web/public',import.meta.url)),{maxAge:'1h'}));
   app.use('/api', (req,res,next)=>{
@@ -44,6 +47,7 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
   authentication(app,db,{secure,sessionMinutes});
   const market=createMarket(db,provider,apiKey);
   portfolioRoutes(app,db,market);
+  chartRoutes(app,db,market,provider,apiKey);
   app.get('/api/market/search',rateLimit({windowMs:60000,limit:30,standardHeaders:'draft-8',legacyHeaders:false}),async(req,res)=>{
     res.json(await market.search(req.query.q));
   });

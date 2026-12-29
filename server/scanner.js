@@ -74,3 +74,20 @@ export async function yahooQuote(symbol) {
   return {price:m.regularMarketPrice,change:previous>0?(m.regularMarketPrice-previous)/previous*100:null,
     date:date(m.regularMarketTime),source:'Yahoo Finance',points};
 }
+
+export async function yahooHistory(symbol,range,interval) {
+  if(!ticker.test(symbol))throw Error('Invalid symbol');
+  const q=new URLSearchParams({range:range.toLowerCase(),interval,includePrePost:'false',events:'history'});
+  const data=await request('/v8/finance/chart/'+encodeURIComponent(symbol)+'?'+q);
+  const result=data?.chart?.result?.[0],m=result?.meta;
+  const times=result?.timestamp,series=result?.indicators?.quote?.[0];
+  if(!m||m.currency!=='USD'||!exchanges.has(m.exchangeName)||!Array.isArray(times)||!series)throw Error('Unsupported market history');
+  const bars=times.flatMap((time,i)=>{
+    const open=series.open?.[i],high=series.high?.[i],low=series.low?.[i],close=series.close?.[i],volume=series.volume?.[i];
+    if(!Number.isSafeInteger(time)||time<=0||![open,high,low,close].every(v=>finite(v)>0)||high<Math.max(open,close)||low>Math.min(open,close))return [];
+    return [{time,open,high,low,close,volume:finite(volume)>=0&&finite(volume)!==null?volume:null}];
+  });
+  const cleanBars=[...new Map(bars.map(b=>[b.time,b])).values()].sort((a,b)=>a.time-b.time).slice(-2000);
+  if(!cleanBars.length)throw Error('No valid market candles');
+  return {bars:cleanBars,source:'Yahoo Finance',demo:false,hasVolume:cleanBars.some(b=>b.volume!==null),checkedAt:new Date().toISOString(),quoteDate:date(m.regularMarketTime)};
+}

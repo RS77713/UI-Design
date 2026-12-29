@@ -34,7 +34,7 @@ export async function summary(db,account,market) {
     const stock=instruments[row.symbol];
     const notional=position.shares*(stock?.price??position.entryCost/position.shares);
     const profit=notional-position.entryCost;
-    return {symbol:row.symbol,...position,averagePrice:position.entryCost/position.shares,notional,profit,equity:position.margin+profit};
+    return {symbol:row.symbol,...position,averagePrice:position.entryCost/position.shares,notional,profit,profitPercent:position.entryCost?profit/position.entryCost*100:0,marginReturnPercent:position.margin?profit/position.margin*100:0,equity:position.margin+profit};
   });
   const profile=profileFrom(balance);
   return {email:account.email,cash:Number(balance.cash)/100,profile,commission:profile.stocks.flat,

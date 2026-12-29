@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, SectionHeader, PrimaryButton, commonStyles } from '../components/Common';
+import {InfoLabel,InfoButton} from '../components/InfoButton';
 import { TickerBadge } from '../components/StockRow';
 import { findStock } from '../data/marketData';
 import { colors } from '../theme';
@@ -19,9 +20,9 @@ export default function PortfolioScreen({ holdings, cash, feesPaid, trades, inst
       <PageHeader eyebrow="PRACTICE PORTFOLIO" title="See what your choices would do." copy="Review virtual cash, margin, exposure and position returns." />
       <View style={[styles.summaryGrid, narrow && styles.stack]}>
         <View style={[styles.totalCard, !narrow && styles.totalLarge]}>
-          <Text style={styles.kicker}>TOTAL SIMULATED VALUE</Text>
+          <InfoLabel id="balance" style={styles.kicker}>TOTAL SIMULATED VALUE</InfoLabel>
           <Text style={styles.total}>${total.toFixed(2)}</Text>
-          <Text style={[styles.gain, { color: colors.ink }]}>{gain >= 0 ? '+' : '-'}${Math.abs(gain).toFixed(2)} net return · Fees ${feesPaid.toFixed(2)}</Text>
+          <Text style={[styles.gain, { color: colors.ink }]}>{gain >= 0 ? '+' : '-'}${Math.abs(gain).toFixed(2)} ({(gain/10).toFixed(2)}%) net return · Fees ${feesPaid.toFixed(2)}</Text>
           <View style={styles.splitBar}>
             <View style={[styles.investedBar, { flex: Math.max(marketValue,0) || .001 }]} />
             <View style={[styles.cashBar, { flex: Math.max(cash,0) || .001 }]} />
@@ -39,6 +40,7 @@ export default function PortfolioScreen({ holdings, cash, feesPaid, trades, inst
       </View>
 
       <View style={[commonStyles.card, styles.holdingsCard]}>
+        <View style={{flexDirection:'row',gap:6,alignItems:'center',flexWrap:'wrap'}}><Text style={styles.meta}>Holding P/L</Text><InfoButton id="pnl"/><Text style={styles.meta}>Margin return</Text><InfoButton id="marginReturn"/></View>
         <SectionHeader title="Holdings" actionLabel="Explore stocks" onAction={() => onChangeTab('discover')} />
         {rows.length ? rows.map((item) => {
           const value = item.equity;
@@ -54,7 +56,7 @@ export default function PortfolioScreen({ holdings, cash, feesPaid, trades, inst
               </View>
               <View style={styles.holdingQuote}>
                 <Text style={styles.value}>${value.toFixed(2)}</Text>
-                <Text style={[styles.itemGain, { color: itemGain >= 0 ? colors.positive : colors.negative }]}>{itemGain >= 0 ? '+' : '-'}${Math.abs(itemGain).toFixed(2)}</Text>
+                <Text style={[styles.itemGain, { color: itemGain >= 0 ? colors.positive : colors.negative }]}>{itemGain >= 0 ? '+' : '-'}${Math.abs(itemGain).toFixed(2)} ({(item.profitPercent||0).toFixed(2)}%)</Text>{Math.abs(item.margin-item.entryCost)>.01&&<Text style={styles.meta}>Margin return {(item.marginReturnPercent||0).toFixed(2)}%</Text>}
               </View>
             </Pressable>
           );
@@ -66,7 +68,7 @@ export default function PortfolioScreen({ holdings, cash, feesPaid, trades, inst
           </View>
         )}
       </View>
-      <View style={[commonStyles.card, styles.holdingsCard]}><Text style={styles.symbol}>Order history</Text>
+      <View style={[commonStyles.card, styles.holdingsCard]}><InfoLabel id="history" style={styles.symbol}>Order history</InfoLabel>
         {trades.length?trades.map(t=><View key={t.id} style={styles.holdingRow}><View><Text style={styles.symbol}>{t.side==='sell'?'Sold':'Bought'} {t.shares} × {t.symbol.replace(/^MKT:/,'')}</Text><Text style={styles.meta}>Commission ${t.fee.toFixed(2)}</Text></View><Text style={styles.value}>${t.net.toFixed(2)}</Text></View>):<Text style={styles.meta}>No orders yet.</Text>}
       </View>
     </ScrollView>

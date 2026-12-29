@@ -13,6 +13,7 @@ import { PrimaryButton } from './src/components/Common';
 import { marketRefreshMs } from './src/data/scan';
 import { categoryOf } from './src/data/marketData';
 import ProfileScreen from './src/screens/ProfileScreen';
+import GuideScreen from './src/screens/GuideScreen';
 import ToolsScreen from './src/screens/ToolsScreen';
 import { colors } from './src/theme';
 
@@ -123,6 +124,7 @@ function Shell(){
       {busy&&<Text accessibilityRole="alert" style={styles.copy}>Updating account…</Text>}
       {tab==='home'&&<HomeScreen {...user} onOpenStock={openStock} onChangeTab={changeTab} onScan={preset=>api('market/scan?preset='+preset,token.current)}/>}
       {tab==='discover'&&<DiscoverScreen onOpenStock={openStock} onSearchMarket={query=>api('market/search?q='+encodeURIComponent(query),token.current)} onScan={preset=>api('market/scan?preset='+preset,token.current)} onQuotes={ids=>api('market/quotes?symbols='+encodeURIComponent(ids.join(',')),token.current)} onTools={()=>setTab('tools')}/>}
+      {tab==='guide'&&<GuideScreen onBack={()=>setTab('home')}/>}
       {tab==='tools'&&<ToolsScreen profile={user.profile} onBack={()=>setTab('discover')}/>}
       {tab==='profile'&&<ProfileScreen profile={user.profile} busy={busy} onSave={profile=>save('profile',profile,'Broker profile saved','profile')} onBack={()=>setTab('home')}/>}
       {tab==='portfolio'&&<PortfolioScreen {...user} onChangeTab={changeTab} onOpenStock={openStock}/>}
@@ -133,6 +135,7 @@ function Shell(){
       {selected&&<Modal transparent onRequestClose={()=>setSelected(null)} animationType="fade">
         <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':'height'}>
           <StockDetailModal visible stock={stock} onClose={()=>setSelected(null)} isWatched={watched} cash={user.cash} owned={user.holdings.find(h=>h.symbol===stock.symbol)?.shares||0} position={user.holdings.find(h=>h.symbol===stock.symbol)} settings={user.profile[categoryOf(stock)]} busy={busy}
+            chartRequest={(path,data)=>api('chart/'+path,token.current,data)}
             onToggleWatchlist={symbol=>save('watchlist',{symbol,watching:!watched},'Watchlist updated')}
             onPracticeBuy={(symbol,shares)=>save('buy',{symbol,shares},'Purchase saved','portfolio')}
             onPracticeSell={(symbol,shares)=>save('sell',{symbol,shares},'Sale saved','portfolio')}

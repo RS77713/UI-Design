@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { connect,one } from '../server/db.js';
+import {defaultChart,newStudy} from '../src/data/charts.js';
 import { createApp } from '../server/app.js';
 
 let db,server,base,first,second;
@@ -17,7 +18,7 @@ const getMe=async cookie=>(await api('me',null,cookie)).json();
 const session=response=>response.headers.get('set-cookie').split(';')[0];
 before(async()=>{
   db=await connect({directory:'memory://'});
-  const provider={exchange:async()=>({date:'2026-01-01',rate:.92}),
+  const provider={history:async()=>({source:'Market fixture',hasVolume:true,demo:false,checkedAt:new Date().toISOString(),bars:[{time:1700000000,open:99,high:101,low:98,close:100,volume:1000}]}),exchange:async()=>({date:'2026-01-01',rate:.92}),
     scan:async()=>[{id:'MKT:AMD',ticker:'AMD',name:'Advanced Micro Devices',price:marketPrice,change:2,volume:100000,marketCap:100000000,pe:20,date:'2026-12-28T15:00:00Z'},{id:'MKT:OTHER',ticker:'OTHER',name:'Example listing',price:20,change:-1,volume:1000,marketCap:10000000,pe:null,date:'2026-12-28T15:00:00Z'}],
     search:async()=>[{symbol:'AMD',description:'Advanced Micro Devices',type:'Common Stock'},{symbol:'AMD.X',description:'Unsupported',type:'Crypto'}],
     quote:async symbol=>{if(symbol==='AMD')return {price:marketPrice,date:'2026-12-28T15:00:00Z',change:2};throw new Error('offline');}};
@@ -47,7 +48,7 @@ test('public HTML, metadata, sitemaps and private route redirects',async()=>{
     assert.equal(html.match(/<h1>/g).length,1);
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
   }
-  assert.equal(titles.size,14);
+  assert.equal(titles.size,15);
   assert.match(await (await fetch(base+'/robots.txt')).text(),/Sitemap/);
 });
 test('password rules and origin checks',async()=>{
@@ -160,6 +161,8 @@ test('price changes affect exposure equity and sale proceeds at the original mar
   const position=updated.holdings.find(h=>h.symbol==='MKT:AMD');
   assert.equal(position.margin,50);
   assert.equal(position.profit,-40);
+  assert.equal(position.profitPercent,-40);
+  assert.equal(position.marginReturnPercent,-80);
   assert.equal(position.equity,10);
   const result=await api('sell',{symbol:'MKT:AMD',shares:1,requestId:randomUUID(),expectedPrice:60,expectedRevision:updated.profile.revision},second);
   assert.equal(result.status,200);
@@ -190,6 +193,29 @@ test('mobile session and order references',async()=>{
   assert.equal((await api('order-reference',null,'',headers)).status,200);
   await api('logout',{},'',headers);
   assert.equal((await api('me',null,'',headers)).status,401);
+});
+test('chart preferences and price levels persist across sessions and remain private',async()=>{
+  assert.equal((await api('chart/preferences')).status,401);
+  const prefs={...defaultChart(),style:'heikin',studies:[newStudy('rsi'),{id:'ema',period:45}]};
+  assert.equal((await api('chart/preferences', {...prefs,interval:'bad'},first)).status,400);
+  assert.equal((await api('chart/preferences',prefs,first)).status,200);
+  assert.equal((await api('chart/levels/MKT:AMD',{levels:[{price:100,label:'Reference'}]},first)).status,200);
+  const signedIn=session(await api('login',credentials));
+  assert.deepEqual(await (await api('chart/preferences',null,signedIn)).json(),prefs);
+  assert.deepEqual(await (await api('chart/levels/MKT:AMD',null,signedIn)).json(),[{price:100,label:'Reference'}]);
+  assert.deepEqual(await (await api('chart/preferences',null,second)).json(),defaultChart());
+  assert.deepEqual(await (await api('chart/levels/MKT:AMD',null,second)).json(),[]);
+  assert.equal((await api('chart/levels/MKT:AMD',{levels:[]},signedIn)).status,200);
+  assert.equal((await api('chart/preferences',{...prefs,studies:[]},signedIn)).status,200);
+  assert.deepEqual(await (await api('chart/levels/MKT:AMD',null,first)).json(),[]);
+  assert.deepEqual((await (await api('chart/preferences',null,first)).json()).studies,[]);
+  const market=await (await api('chart/history/MKT:AMD?range=5D&interval=15m')).json();
+  assert.equal(market.bars[0].volume,1000);
+  assert.equal(market.demo,false);
+  const demo=await (await api('chart/history/NVDA?range=5D&interval=15m')).json();
+  assert.equal(demo.demo,true);
+  assert.equal(demo.hasVolume,false);
+  assert.equal((await api('chart/history/NVDA?range=5D&interval=1mo')).status,400);
 });
 test('logout and expiration invalidate server sessions',async()=>{
   await api('logout',{},first);

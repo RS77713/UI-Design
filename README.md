@@ -1,6 +1,6 @@
 # StockStart Personal
 
-A practice account starts with $1,000 in simulated funds. Share prices and charts are teaching examples. Buy and sell orders default to a $1 simulated commission and 1:1 leverage. In Profile configure a broker name and independent leverage, commission per order/unit and percentage for stocks, futures and indices. Leverage affects margin and the full position exposure. Discover includes movement filters and sorting, and Trading calculators explore hypothetical profit/loss and splits. There are no deposits, broker connections or real orders.
+A practice account starts with $1,000 in simulated funds. Market instruments use dated provider quotes and historical candles. Offline examples use fixed practice prices and illustrative candles. Buy and sell orders default to a $1 simulated commission and 1:1 leverage. In Profile configure a broker name and independent leverage, commission per order/unit and percentage for stocks, futures and indices. Leverage affects margin and the full position exposure. Discover includes movement filters and sorting, and Trading calculators explore hypothetical profit/loss and splits. There are no deposits, broker connections or real orders.
 
 ## Run locally
 
@@ -13,6 +13,14 @@ Open Discover to browse as a guest. Create a test account with a sample email ad
 Discover runs a server-side Yahoo Finance scanner with most-active, gainers, losers and small-cap lists. Market search finds supported US listings by ticker or name. Scan results, watchlists, instrument details, positions and alerts refresh every 60 seconds while their screens are visible; the quoted timestamp remains visible. Market data can be delayed or show the last closed session. The market-priced and fixed example versions use distinct instruments, so their positions cannot mix. Market orders are revalidated against the server quote and the reviewed profile version. If data is unavailable, the last saved value is marked and new orders are blocked. A stock is valued at the dated quote.
 
 The practice futures and index contracts use one dollar per point. Positions are long-only. Initial margin equals the gross trade value divided by leverage, rounded up to cents. Selling releases allocated margin plus the change in notional value and deducts broker commission. Equity includes available cash, reserved margin and unrealised profit or loss. The simulation permits negative cash following a loss but does not model forced liquidation, financing charges, contract expiry, or real brokerage execution.
+
+## Price analysis and learning guide
+
+Open a market instrument from Discover to use interactive OHLC candles, Heikin-Ashi, OHLC bars, line or area charts. Choose a history range and candle interval, adjust the price scale, zoom and pan, and add up to 30 technical studies. Real historical market candles and volume are fetched from Yahoo Finance and checked every minute. The fixed offline examples are marked as illustrative and have no genuine volume.
+
+Sign in to save chart style, range, interval, scale, grid and indicator parameters to your account. Horizontal price levels are saved for individual instruments. Clear chart removes all studies and the current instrument's levels; reset layout restores the default display. The website uses the Apache-2.0-licensed TradingView Lightweight Charts library with attribution. The native app uses the same chart data and calculations.
+
+The portfolio displays each position's unrealised P/L in dollars and percentage of entry notional, with a separate return on margin for leveraged positions. Account net return includes paid commissions. Information buttons open contextual explanations of account values, trading, charts and indicators. The Trading guide includes six practical tips, six trading logic exercises and an explanation of all 30 technical studies.
 
 ## Deploy on Render
 

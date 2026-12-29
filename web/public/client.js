@@ -126,7 +126,7 @@ if(target) target.oninput=()=>{
   const valid=target.validity.valid;
   target.setAttribute('aria-invalid',String(!valid));
   $('#target-help').textContent=valid?'Price target in US dollars.':'Enter $0.01 to $1,000,000 with up to two decimals.';
-  target.form.querySelector('button').disabled=!valid;
+  target.form.querySelector('button[type=submit],button:not([type])').disabled=!valid;
 };
 async function request(path,data) {
   const response=await fetch(path,{signal:AbortSignal.timeout(path.startsWith('/api/market/')?25000:12000),...(data?{
@@ -263,7 +263,7 @@ function quoteForms(){
   for(const button of document.querySelectorAll('[data-open=buy],[data-open=sell]'))button.disabled=Boolean(latestQuote.stale);
 }
 function drawChart(container,points,change){
-  if(!Array.isArray(points)||points.length<2)return;
+  if(!container||!Array.isArray(points)||points.length<2)return;
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline');
   svg.setAttribute('viewBox','0 0 540 172');svg.setAttribute('role','img');svg.setAttribute('aria-label','Recent market price observations');svg.classList.add('chart',change<0?'negative':'positive');
   const min=Math.min(...points),spread=Math.max(...points)-min||1;
@@ -298,14 +298,14 @@ async function refreshAccount(){
     const user=await request('/api/me');
     const equity=user.holdings.reduce((n,h)=>n+h.equity,0),margin=user.holdings.reduce((n,h)=>n+h.margin,0);
     for(const [field,value] of Object.entries({total:user.cash+equity,cash:user.cash,equity,margin,return:user.cash+equity-1000,fees:user.feesPaid}))write('[data-account-'+field+']',fmt.format(value));
-    const totalReturn=$('[data-account-return]');if(totalReturn)changeClass(totalReturn,user.cash+equity-1000);
+    const totalReturn=$('[data-account-return]');if(totalReturn){const value=user.cash+equity-1000;totalReturn.textContent=fmt.format(value)+' ('+signed(value/1000*100)+')';changeClass(totalReturn,value);}
     for(const row of document.querySelectorAll('[data-market-row]')){
       const q=user.instruments[row.dataset.marketRow];if(!q)continue;
       write('[data-market-price]',fmt.format(q.price),row);write('[data-market-change]',signed(q.change),row);changeClass(row.querySelector('[data-market-change]'),q.change);write('[data-market-date]',q.stale?'Last saved quote':shownDate(q.date),row);
     }
     for(const row of document.querySelectorAll('[data-position]')){
       const h=user.holdings.find(h=>h.symbol===row.dataset.position);if(!h)continue;
-      write('[data-position-exposure]','Exposure '+fmt.format(h.notional),row);write('[data-position-margin]','Margin '+fmt.format(h.margin),row);write('[data-position-equity]',fmt.format(h.equity),row);write('[data-position-profit]','P/L '+fmt.format(h.profit),row);changeClass(row.querySelector('[data-position-profit]'),h.profit);write('[data-position-stale]',user.instruments[h.symbol]?.stale?'Last saved quote':'',row);
+      write('[data-position-exposure]','Exposure '+fmt.format(h.notional),row);write('[data-position-margin]','Margin '+fmt.format(h.margin),row);write('[data-position-equity]',fmt.format(h.equity),row);write('[data-position-profit]','P/L '+fmt.format(h.profit)+' ('+signed(h.profitPercent)+')',row);write('[data-position-margin-return]',Math.abs(h.margin-h.entryCost)>.01?'Return on margin '+signed(h.marginReturnPercent):'',row);changeClass(row.querySelector('[data-position-profit]'),h.profit);write('[data-position-stale]',user.instruments[h.symbol]?.stale?'Last saved quote':'',row);
     }
     for(const row of document.querySelectorAll('[data-alert-id]')){
       const alert=user.alerts.find(a=>String(a.id)===row.dataset.alertId);const q=alert&&user.instruments[alert.symbol];if(!q)continue;

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { ScrollView, View, Text, TextInput, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, DemoBadge, PrimaryButton, commonStyles } from '../components/Common';
+import {InfoLabel,InfoButton} from '../components/InfoButton';
 import StockRow from '../components/StockRow';
 import { stocks,practiceContracts } from '../data/marketData';
 import { filterScan,scanPresets,marketRefreshMs } from '../data/scan';
@@ -86,7 +87,7 @@ export default function DiscoverScreen({ onOpenStock, onTools, onSearchMarket, o
       </View>
 
       <View style={[commonStyles.card,styles.resultsCard]}>
-        <Text style={styles.resultsTitle}>Market scanner</Text>
+        <InfoLabel id="scanner" style={styles.resultsTitle}>Market scanner</InfoLabel><View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}><InfoButton id="volume"/><InfoButton id="cap"/><InfoButton id="pe"/><InfoButton id="sector"/></View>
         <Text style={styles.resultsMeta}>Market prices and movement update every minute.</Text>
         <View style={styles.chips}>{scanPresets.map(([key,label])=><Pressable accessibilityRole="button" accessibilityState={{selected:preset===key}} key={key} style={[styles.chip,preset===key&&styles.chipActive]} onPress={()=>setPreset(key)}><Text style={[styles.chipText,preset===key&&styles.chipTextActive]}>{label}</Text></Pressable>)}</View>
         {filterInput('minPrice','Minimum share price (USD)')}{filterInput('maxPrice','Maximum share price (USD)')}{filterInput('minChange','Minimum daily change (%)')}{filterInput('minVolume','Minimum volume')}{filterInput('minMarketCap','Minimum market cap (USD)')}{filterInput('maxMarketCap','Maximum market cap (USD)')}{filterInput('maxPE','Maximum P/E')}

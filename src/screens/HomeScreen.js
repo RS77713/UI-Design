@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { PageHeader, SectionHeader, PrimaryButton, DemoBadge, commonStyles } from '../components/Common';
+import {InfoLabel,InfoButton} from '../components/InfoButton';
 import StockRow from '../components/StockRow';
 import { colors } from '../theme';
 import { marketRefreshMs } from '../data/scan';
@@ -42,7 +43,7 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
         <View style={[styles.balanceCard, !narrow && styles.heroLarge]}>
           <View style={styles.balanceTop}>
             <View>
-              <Text style={styles.label}>SIMULATED PORTFOLIO</Text>
+              <InfoLabel id="balance" style={styles.label}>SIMULATED PORTFOLIO</InfoLabel>
               <Text style={styles.balance}>${(current+cash).toFixed(2)}</Text>
               <Text style={[styles.gain,{color:colors.textMuted}]}>${cash.toFixed(2)} cash · ${current.toFixed(2)} position equity</Text>
             </View>
@@ -54,20 +55,20 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
         </View>
 
         <View style={[commonStyles.card, styles.lessonCard]}>
-          <Text style={styles.lessonKicker}>LESSON {lesson+1} OF 3</Text>
+          <InfoLabel id="lessons" style={styles.lessonKicker}>LESSON {lesson+1} OF 3</InfoLabel>
           <Text style={styles.lessonTitle}>{lessons[lesson][0]}</Text>
           <Text style={styles.lessonCopy}>{lessons[lesson][1]}</Text>
           <View style={styles.lessonProgress}>
             <View style={[styles.lessonProgressFill,{width:((lesson+1)*100/3)+'%'}]} />
           </View>
-          <PrimaryButton small secondary label={lesson===2?'Review lessons':'Next lesson'} onPress={()=>setLesson((lesson+1)%3)}/>
+          <PrimaryButton small secondary label={lesson===2?'Review lessons':'Next lesson'} onPress={()=>setLesson((lesson+1)%3)}/><PrimaryButton small secondary label="Trading guide" onPress={()=>onChangeTab('guide')}/>
         </View>
       </View>
 
       <View style={[styles.mainGrid, narrow && styles.stack]}>
         <View style={[commonStyles.card, styles.watchlistCard]}>
           <SectionHeader title="Your watchlist" actionLabel="Discover more" onAction={() => onChangeTab('discover')} />
-          <Text style={styles.sectionCopy}>{watchlist.length?'Select a company for details.':'Choose a company in Discover to start your watchlist.'}</Text>
+          <InfoButton id="watchlist"/><Text style={styles.sectionCopy}>{watchlist.length?'Select a company for details.':'Choose a company in Discover to start your watchlist.'}</Text>
           <View style={styles.rows}>
             {watchlistStocks.map((stock) => <StockRow key={stock.symbol} stock={stock} onPress={() => onOpenStock(stock.symbol)} />)}
           </View>
@@ -75,7 +76,7 @@ export default function HomeScreen({ watchlist, holdings, cash, instruments, onO
 
         <View style={[commonStyles.card, styles.stepsCard]}>
           <SectionHeader title="Market movers" actionLabel="Open scanner" onAction={()=>onChangeTab('discover')}/>
-          <Text style={styles.sectionCopy}>{marketStatus}</Text>
+          <InfoButton id="scanner"/><Text style={styles.sectionCopy}>{marketStatus}</Text>
           {movers.map(item=><StockRow key={item.id} stock={{...item,symbol:item.id}} compact onPress={()=>onOpenStock(item.id)}/>)}
         </View>
       </View>

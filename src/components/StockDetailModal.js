@@ -1,12 +1,14 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { TickerBadge } from './StockRow';
+import AnalysisChart from './AnalysisChart';
+import {InfoLabel,InfoButton} from './InfoButton';
 import MiniChart from './MiniChart';
 import { PrimaryButton } from './Common';
 import { estimateTrade } from '../data/trading';
 import { colors, shadow } from '../theme';
 
-export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, owned, position, settings, busy, onPracticeBuy, onPracticeSell, onCreateAlert }) {
+export default function StockDetailModal({ stock, visible, onClose, isWatched, onToggleWatchlist, cash, owned, position, settings, busy, onPracticeBuy, onPracticeSell, onCreateAlert, chartRequest }) {
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState('overview');
   const [sharesText, setSharesText] = useState('1');
@@ -54,7 +56,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
             <View style={styles.quoteRow}>
               <View>
-                <Text style={styles.price}>${stock.price.toFixed(2)}</Text>
+                <InfoLabel id="price" style={styles.price}>${stock.price.toFixed(2)}</InfoLabel>
                 <Text style={[styles.change, { color: stock.change >= 0 ? colors.positive : colors.negative }]}>{stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}% reference move</Text>
               </View>
               {stock.points&&<MiniChart points={stock.points} width={Math.max(46,Math.min(160,width-260))} height={72} negative={stock.change < 0} />}
@@ -64,8 +66,8 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
             {quoteChanged&&<Text style={styles.error}>The market price changed. Review the new price before placing an order.</Text>}
             {stock.stale&&<Text style={styles.error}>Last saved price. Trading requires a new quote.</Text>}
             <View style={styles.metrics}>
-              <View style={styles.metric}><Text style={styles.metricLabel}>Company value</Text><Text style={styles.metricValue}>{stock.marketCap||'Unavailable'}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
-              <View style={styles.metric}><Text style={styles.metricLabel}>P/E ratio</Text><Text style={styles.metricValue}>{stock.pe||'Unavailable'}</Text><Text style={styles.metricHint}>Price compared with earnings</Text></View>
+              <View style={styles.metric}><InfoLabel id="cap" style={styles.metricLabel}>Company value</InfoLabel><Text style={styles.metricValue}>{stock.marketCap||'Unavailable'}</Text><Text style={styles.metricHint}>Market capitalisation</Text></View>
+              <View style={styles.metric}><InfoLabel id="pe" style={styles.metricLabel}>P/E ratio</InfoLabel><Text style={styles.metricValue}>{stock.pe||'Unavailable'}</Text><Text style={styles.metricHint}>Price compared with earnings</Text></View>
             </View>
             <View style={styles.summaryBox}>
               <Text style={styles.summaryTitle}>In simple terms</Text>
@@ -73,16 +75,17 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
             </View>
 
             <View style={styles.modeTabs}>
-              {(owned?['overview','buy','sell','alert']:['overview','buy','alert']).map((item) => (
+              {(owned?['overview','chart','buy','sell','alert']:['overview','chart','buy','alert']).map((item) => (
                 <Pressable key={item} accessibilityRole="button" accessibilityState={{selected:item===mode}} onPress={() => {setMode(item);setQuoteChanged(false);}} style={[styles.modeTab, mode === item && styles.modeTabActive]}>
-                  <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'sell' ? 'Practice sell' : item === 'alert' ? 'Set alert' : 'Overview'}</Text>
+                  <Text style={[styles.modeText, mode === item && styles.modeTextActive]}>{item === 'buy' ? 'Practice buy' : item === 'sell' ? 'Practice sell' : item === 'alert' ? 'Set alert' : item==='chart'?'Chart':'Overview'}</Text>
                 </Pressable>
               ))}
             </View>
 
+            {mode==='chart'&&<AnalysisChart stock={stock} request={chartRequest}/>}
             {mode === 'overview' && (
               <View style={styles.actionPanel}>
-                <Text style={styles.actionTitle}>{isWatched ? 'This company is on your watchlist.' : 'Keep this company easy to find.'}</Text>
+                <InfoButton id="watchlist"/><Text style={styles.actionTitle}>{isWatched ? 'This company is on your watchlist.' : 'Keep this company easy to find.'}</Text>
                 <PrimaryButton label={isWatched ? 'Remove from watchlist' : 'Add to watchlist'} secondary={isWatched} onPress={() => onToggleWatchlist(stock.symbol)} />
               </View>
             )}
@@ -91,10 +94,10 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
               <View style={styles.actionPanel}>
                 <Text style={styles.actionTitle}>{selling?'Sell practice units':'Buy practice units'}</Text>
                 <Text style={styles.actionCopy}>{selling?owned+' units owned':'Available demo cash: $'+cash.toFixed(2)}</Text>
-                <Text style={styles.actionCopy}>{settings.leverage}:1 leverage for new positions</Text><Text style={styles.inputLabel}>Whole units</Text>
+                <InfoButton id="leverage"/><Text style={styles.actionCopy}>{settings.leverage}:1 leverage for new positions</Text><InfoLabel id="quantity" style={styles.inputLabel}>Whole units</InfoLabel>
                 <TextInput value={sharesText} onChangeText={setSharesText} keyboardType="number-pad" style={styles.input} accessibilityLabel="Number of practice shares" />
                 <View style={styles.reviewRow}><Text style={styles.reviewLabel}>{selling?'Gross proceeds':'Share cost'}</Text><Text style={styles.reviewValue}>${trade.gross.toFixed(2)}</Text></View>
-                <Text style={styles.actionCopy}>Commission ${trade.fee.toFixed(2)} · Margin ${trade.margin.toFixed(2)} · {selling?'Net proceeds':'Total cost'} ${trade.net.toFixed(2)} · Cash after ${trade.cashAfter.toFixed(2)}</Text>
+                <InfoButton id="commission"/><Text style={styles.actionCopy}>Commission ${trade.fee.toFixed(2)} · Margin ${trade.margin.toFixed(2)} · {selling?'Net proceeds':'Total cost'} ${trade.net.toFixed(2)} · Cash after ${trade.cashAfter.toFixed(2)}</Text>
                 {!trade.valid && <Text style={styles.error}>Enter a whole share amount within your {selling?'holding':'available cash including commission'}.</Text>}
                 <PrimaryButton label={`Confirm practice ${mode}`} disabled={!trade.valid||busy||stock.stale} onPress={() => (selling?onPracticeSell:onPracticeBuy)(stock.symbol,shares)} />
               </View>
@@ -102,7 +105,7 @@ export default function StockDetailModal({ stock, visible, onClose, isWatched, o
 
             {mode === 'alert' && (
               <View style={styles.actionPanel}>
-                <Text style={styles.actionTitle}>Choose a price target</Text>
+                <InfoLabel id="alert" style={styles.actionTitle}>Choose a price target</InfoLabel>
                 <Text style={styles.actionCopy}>The prototype saves the condition but does not send real notifications.</Text>
                 <Text style={styles.inputLabel}>Notify above</Text>
                 <TextInput value={targetText} onChangeText={setTargetText} keyboardType="decimal-pad" placeholder={`${(stock.price * 1.05).toFixed(2)}`} placeholderTextColor={colors.textFaint} style={styles.input} accessibilityLabel="Alert target price" />

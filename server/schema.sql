@@ -54,3 +54,10 @@ CREATE TABLE IF NOT EXISTS market_instruments (
 );
 ALTER TABLE market_instruments ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT 'Finnhub';
 ALTER TABLE market_instruments ADD COLUMN IF NOT EXISTS points jsonb;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS chart_preferences jsonb NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS chart_levels (
+  account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+  symbol text NOT NULL,
+  levels jsonb NOT NULL DEFAULT '[]',
+  PRIMARY KEY(account_id,symbol)
+);

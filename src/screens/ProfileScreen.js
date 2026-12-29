@@ -1,6 +1,7 @@
 import React,{useState,useEffect} from 'react';
 import {ScrollView,Text,TextInput,View,StyleSheet} from 'react-native';
 import {PrimaryButton,commonStyles} from '../components/Common';
+import {InfoLabel} from '../components/InfoButton';
 import {marketCategories,validProfile} from '../data/broker';
 import {colors} from '../theme';
 
@@ -14,9 +15,9 @@ export default function ProfileScreen({profile,onSave,onBack,busy}) {
   const valid=validProfile(converted);
   return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <PrimaryButton secondary label="Back to Home" onPress={onBack}/>
-    <View style={commonStyles.card}><Text style={styles.title}>Broker profile</Text><Text style={styles.copy}>Set the costs and leverage that apply to new practice orders.</Text>
+    <View style={commonStyles.card}><InfoLabel id="broker" style={styles.title}>Broker profile</InfoLabel><Text style={styles.copy}>Set the costs and leverage that apply to new practice orders.</Text>
       <Text style={styles.label}>Broker name</Text><TextInput style={styles.input} value={draft.broker} onChangeText={broker=>setDraft({...draft,broker})} accessibilityLabel="Broker name" maxLength={80}/></View>
-    {marketCategories.map(category=><View key={category} style={commonStyles.card}><Text style={styles.title}>{titles[category]}</Text>{inputs.map(([field,label])=><View key={field}><Text style={styles.label}>{label}</Text><TextInput style={styles.input} value={draft[category][field]} keyboardType="decimal-pad" accessibilityLabel={titles[category]+' '+label} onChangeText={value=>setDraft({...draft,[category]:{...draft[category],[field]:value}})}/></View>)}</View>)}
+    {marketCategories.map(category=><View key={category} style={commonStyles.card}><Text style={styles.title}>{titles[category]}</Text>{inputs.map(([field,label])=><View key={field}><InfoLabel id={field==='leverage'?'leverage':'commission'} style={styles.label}>{label}</InfoLabel><TextInput style={styles.input} value={draft[category][field]} keyboardType="decimal-pad" accessibilityLabel={titles[category]+' '+label} onChangeText={value=>setDraft({...draft,[category]:{...draft[category],[field]:value}})}/></View>)}</View>)}
     <Text style={styles.copy}>New orders use the leverage selected here. Closing an existing position releases its original margin. Large losses may create negative cash. Automatic liquidation and funding costs are outside this simulation.</Text>
     {!valid&&<Text accessibilityLiveRegion="polite" style={styles.error}>Use leverage from 1 to 100 and valid nonnegative commission amounts.</Text>}
     <PrimaryButton label="Save broker profile" disabled={!valid||busy} onPress={()=>onSave(converted)}/>

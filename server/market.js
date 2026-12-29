@@ -1,4 +1,4 @@
-import {scanMarket,yahooSearch,yahooQuote} from './scanner.js';
+import {scanMarket,yahooSearch,yahooQuote,yahooHistory} from './scanner.js';
 const cache = new Map();
 async function read(key, url, headers, transform, ttl) {
   const prior = cache.get(key);
@@ -46,3 +46,5 @@ export async function search(query,key) {
   try{return await yahooSearch(query);}catch(error){if(!key)throw error;return finnhubSearch(query,key);}
 }
 export const scan=scanMarket;
+
+export const history=yahooHistory;

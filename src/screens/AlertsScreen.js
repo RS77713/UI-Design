@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { PageHeader, SectionHeader, commonStyles } from '../components/Common';
+import {InfoButton} from '../components/InfoButton';
 import { TickerBadge } from '../components/StockRow';
 import { findStock } from '../data/marketData';
 import { colors } from '../theme';
@@ -10,7 +11,7 @@ export default function AlertsScreen({ alerts, instruments, onToggle, onRemove, 
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <PageHeader eyebrow="PRICE ALERTS" title="Let the target come to you." copy="Targets are saved to your account. No external notifications are sent." />
       <View style={[commonStyles.card, styles.alertsCard]}>
-        <SectionHeader title="Your alerts" actionLabel="Add from Discover" onAction={() => onChangeTab('discover')} />
+        <InfoButton id="alert"/><SectionHeader title="Your alerts" actionLabel="Add from Discover" onAction={() => onChangeTab('discover')} />
         {alerts.length ? alerts.map((alert) => {
           const stock = instruments[alert.symbol]||findStock(alert.symbol);
           return (
