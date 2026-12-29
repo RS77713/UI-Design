@@ -101,7 +101,8 @@ if(root){
     canvas.replaceChildren();
     studies=calculateStudies(bars,settings,{intraday,hasVolume:history.hasVolume});
     const lower=studies.filter(s=>s.available&&s.pane==='lower');
-    canvas.style.height=(Math.max(root.clientWidth<600?300:410,root.classList.contains('chart-expanded')?480:0)+lower.length*118)+'px';
+    const mainHeight=Math.max(root.clientWidth<600?300:410,root.classList.contains('chart-expanded')?480:0);
+    canvas.style.height=(mainHeight+lower.length*118)+'px';
     chart=createChart(canvas,{
       autoSize:true,layout:{background:{type:ColorType.Solid,color:'#13161b'},textColor:'#b9c3cf',fontFamily:'Segoe UI, sans-serif',attributionLogo:true,panes:{separatorColor:'#343c48',separatorHoverColor:'#51637a',enableResize:true}},
       grid:{vertLines:{color:'#252c38',visible:settings.grid},horzLines:{color:'#252c38',visible:settings.grid}},
@@ -137,7 +138,9 @@ if(root){
       }
       if(first)for(const level of study.levels)first.createPriceLine({price:level,color:'#697685',lineWidth:1,lineStyle:LineStyle.Dotted,axisLabelVisible:true,title:''});
     }
-    for(const lowerPane of chart.panes().slice(1))lowerPane.setHeight(118);
+    const panes=chart.panes();
+    panes[0].setStretchFactor(mainHeight);
+    for(const lowerPane of panes.slice(1))lowerPane.setStretchFactor(118);
     chart.subscribeCrosshairMove(param=>{
       const b=typeof param.time==='number'?bars.find(b=>b.time===param.time):null;
       readCandle(b||bars.at(-1));
