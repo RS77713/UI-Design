@@ -16,6 +16,8 @@ const assetVersion=createHash('sha256')
   .update(readFileSync(new URL('../src/data/charts.js',import.meta.url)))
   .update(readFileSync(new URL('../src/data/help.js',import.meta.url)))
   .update(readFileSync(new URL('../src/data/strategies.js',import.meta.url)))
+  .update(readFileSync(new URL('../src/data/strategy-lab.js',import.meta.url)))
+  .update(readFileSync(new URL('./public/strategy-lab-ui.js',import.meta.url)))
   .update(readFileSync(new URL('./public/help-ui.js',import.meta.url)))
   .update(readFileSync(new URL('./public/portfolio-ui.js',import.meta.url)))
   .update(readFileSync(new URL('../src/data/portfolio-chart.js',import.meta.url)))
@@ -32,7 +34,7 @@ const symbols = {
 };
 const nav = {'/':'Home','/discover':'Discover','/portfolio':'Portfolio','/strategies':'Strategies','/alerts':'Alerts'};
 const routes = Object.fromEntries(demoInstruments.map(s=>['/stocks/'+s.symbol.toLowerCase(),s]));
-const publicPaths = ['/', '/discover','/learn','/tools','/guide','/strategies', ...Object.keys(routes)];
+const publicPaths = ['/', '/discover','/learn','/tools','/guide','/strategies','/license', ...Object.keys(routes)];
 const icon = label=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[label]}"/></svg>`;
 const href = s=>s.symbol.startsWith('MKT:')?'/market/'+encodeURIComponent(s.symbol.slice(4).toLowerCase()):'/stocks/'+encodeURIComponent(s.symbol.toLowerCase());
 const ticker=s=>s.ticker||s.symbol;
@@ -253,7 +255,8 @@ export function pages(app,db,origin,key,market){
     const [label,description,render]=stock?[stock.name+' ('+ticker(stock)+')',stock.description+' Learn using a simulated '+stock.symbol+' order.',()=>company(stock,user,key)]:({
       '/':['Home','Practise investing with virtual cash, short lessons, a personal watchlist and simulated trades.',()=>home(user,step)],
       '/discover':['Discover','Search US stocks, filter sample companies and explore futures and indices.',discover],
-      '/strategies':['Trading strategies','Explore 30 detailed practice strategies with chart settings, rules and examples.',strategyLibrary],
+      '/license':['Copyright and license','StockStart ownership and terms of permitted use.',()=>`<section class="panel reader"><h1>Copyright and license</h1><p>© 2026 Edgars Mihailovskis. All rights reserved.</p><p>StockStart's original code, design and assets are proprietary. Unauthorized copying, redistribution, reuse, deployment or commercial exploitation is prohibited. Access to the authorized hosted demo is permitted for personal learning and coursework evaluation. Third-party components and earlier releases retain their respective licenses.</p><p><a href="/assets/stockstart-license.txt">Read the full license notice</a>.</p></section>`],
+      '/strategies':['Trading strategies','Explore 30 detailed practice strategies with chart settings, rules and examples.',()=>strategyLibrary(user)],
       '/guide':['Trading guide','Trading tips, simulated trading logic and 30 technical studies.',guide],
       '/tools':['Trading calculators','Calculate hypothetical trading returns and stock splits.',()=>tools(req.query.symbol,selectedTool,user)],
       '/learn':[lessons[step][0],lessons[step][1],()=>learn(step)],
@@ -270,7 +273,7 @@ export function pages(app,db,origin,key,market){
     <meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">
     <meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/assets/preview.png"><meta property="og:image:alt" content="StockStart practice portfolio">
     ${publicPaths.includes(path)?'':'<meta name="robots" content="noindex">'}
-    <link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/style.css?v=${assetVersion}"><script type="module" src="/assets/client.js?v=${assetVersion}"></script><script type="module" src="/assets/help-ui.js?v=${assetVersion}"></script>${stock?`<script type="module" src="/assets/charts-ui.js?v=${assetVersion}"></script>`:''}</head>
+    <link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/style.css?v=${assetVersion}"><script type="module" src="/assets/client.js?v=${assetVersion}"></script><script type="module" src="/assets/help-ui.js?v=${assetVersion}"></script>${stock?`<script type="module" src="/assets/charts-ui.js?v=${assetVersion}"></script>`:''}${path==='/strategies'?`<script type="module" src="/assets/strategy-lab-ui.js?v=${assetVersion}"></script>`:''}</head>
     <body data-account-view="${user&&['/','/portfolio','/alerts'].includes(path)?'true':'false'}" data-lesson="${path==='/learn'?step+1:''}"><a class="skip" href="#main">Skip to content</a>
     <header class="top"><div class="bar"><a class="logo" href="/"><img src="/assets/logo.svg" height="36" width="36" alt="">Stock<span>Start</span></a>
     <nav aria-label="Main">${Object.entries(nav).map(([p,name])=>`<a href="${p}" ${active===p?'aria-current="page"':''}>${icon(name)}${name}</a>`).join('')}</nav>
@@ -279,7 +282,7 @@ export function pages(app,db,origin,key,market){
     <main id="main" tabindex="-1">
     ${path!=='/'?`<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${stock?'<a href="/discover">Discover</a> / ':''}<span aria-current="page">${escape(label)}</span></nav>`:''}
     <div id="status" role="status"></div>${render()}</main>
-    <footer><span>Practice only · Simulated USD · No real trades</span><a href="/learn">Lessons</a><a href="/tools">Calculators</a><a href="/guide">Trading guide</a><a href="/strategies">Trading strategies</a>${user?'<a href="/profile">Broker profile</a>':''}<button class="plain" data-open="cookies">Cookie preferences</button></footer>
+    <footer><span>Practice only · Simulated USD · No real trades</span><small>© 2026 Edgars Mihailovskis. All rights reserved. <a href="/license">License</a></small><a href="/learn">Lessons</a><a href="/tools">Calculators</a><a href="/guide">Trading guide</a><a href="/strategies">Trading strategies</a>${user?'<a href="/profile">Broker profile</a>':''}<button class="plain" data-open="cookies">Cookie preferences</button></footer>
     ${prefs}${helpDialog}</body></html>`);
   });
   app.use((req,res)=>res.status(404).type('html').send('<title>Page missing · StockStart</title><h1>Page not found</h1><a href="/">Return home</a>'));

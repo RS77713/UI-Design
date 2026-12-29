@@ -8,7 +8,7 @@ import { InfoButton, InfoLabel } from './InfoButton';
 
 const format=n=>Number.isFinite(n)?n.toFixed(2):'—';
 function Chip({label,active,onPress}){return <Pressable accessibilityRole="button" accessibilityState={{selected:!!active}} onPress={onPress} style={[styles.chip,active&&styles.selected]}><Text style={[styles.label,active&&styles.selectedText]}>{label}</Text></Pressable>;}
-function Plot({bars,series=[],levels=[],style,grid,scale='normal',height=210,onSelect,selected}){
+export function Plot({bars,series=[],levels=[],style,grid,scale='normal',height=210,onSelect,selected,markers=[]}){
   const w=340,h=height,left=8,right=282,top=12,bottom=h-23;
   const times=bars.map(b=>b.time),timeIndex=new Map(times.map((time,i)=>[time,i]));
   const x=i=>left+(right-left)*(i+.5)/Math.max(1,bars.length);
@@ -26,6 +26,7 @@ function Plot({bars,series=[],levels=[],style,grid,scale='normal',height=210,onS
     {primary&&['line','area'].includes(style)&&<G>{style==='area'&&<Polygon points={path(bars.map(b=>({time:b.time,value:b.close})))+' '+x(bars.length-1)+','+bottom+' '+x(0)+','+bottom} fill="#568bc444"/>}<Polyline points={path(bars.map(b=>({time:b.time,value:b.close})))} stroke={colors.primary} fill="none" strokeWidth={1.6}/></G>}
     {series.map((s,i)=><G key={i}>{s.type==='histogram'?s.data.filter(p=>timeIndex.has(p.time)).map(p=><Rect key={p.time} x={x(timeIndex.get(p.time))-width/2} y={Math.min(y(p.value),y(Math.max(min,Math.min(max,0))))} width={width} height={Math.max(1,Math.abs(y(p.value)-y(Math.max(min,Math.min(max,0)))))} fill={p.color||s.color}/>):s.type==='dots'?s.data.filter(p=>timeIndex.has(p.time)).map(p=><Circle key={p.time} cx={x(timeIndex.get(p.time))} cy={y(p.value)} r={2} fill={s.color}/>):<Polyline points={path(s.data)} fill="none" stroke={s.color} strokeWidth={1.4}/>}</G>)}
     {levels.map((l,i)=><G key={i}><Line x1={left} x2={right} y1={y(l.price)} y2={y(l.price)} stroke="#f4bd69" strokeDasharray="4 3"/><SvgText x={left+4} y={y(l.price)-3} fontSize={10} fill="#f4bd69">{l.label||format(l.price)}</SvgText></G>)}
+    {primary&&markers.filter(m=>timeIndex.has(m.time)).map((marker,i)=>{const index=timeIndex.get(marker.time),bar=bars[index],xx=x(index),yy=marker.entry?y(bar.low)+8:y(bar.high)-8;return <G key={i}><Polygon points={marker.entry?xx+','+(yy-5)+' '+(xx-4)+','+(yy+3)+' '+(xx+4)+','+(yy+3):xx+','+(yy+5)+' '+(xx-4)+','+(yy-3)+' '+(xx+4)+','+(yy-3)} fill={marker.entry?'#83baff':'#f4bd69'}/></G>;})}
     {selected&&timeIndex.has(selected)&&<Line x1={x(timeIndex.get(selected))} x2={x(timeIndex.get(selected))} y1={top} y2={bottom} stroke="#a8bacd" strokeDasharray="4 4"/>}
     {bars.length>0&&<G><SvgText x={left} y={h-5} fill={colors.textMuted} fontSize={9}>{new Date(bars[0].time*1000).toLocaleDateString()}</SvgText><SvgText x={right-60} y={h-5} fill={colors.textMuted} fontSize={9}>{new Date(bars.at(-1).time*1000).toLocaleDateString()}</SvgText></G>}
   </Svg>{onSelect&&<View style={styles.plotNav}><Chip label="Previous candle" onPress={()=>onSelect(-1)}/><Chip label="Next candle" onPress={()=>onSelect(1)}/></View>}</View>;

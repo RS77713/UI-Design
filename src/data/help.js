@@ -35,6 +35,7 @@ export const studyHelp = {
 
 const topic = (title, body) => ({ title, body });
 export const helpTopics = {
+  strategyLab: topic('Strategy calculator','Combine up to five historical indicator rules. AND requires every selected entry condition on the same completed candle, while OR requires at least one. Practice orders use the following candle open, whole shares and the entered commissions. Results are hypothetical and do not predict future returns.'),
   portfolioHistory: topic('Portfolio performance history','Shows account value recorded while StockStart is in use, including available cash, position equity and commissions. The chart begins at the initial $1,000 and does not invent price history for periods before recorded observations. Market quotes can be delayed.'),
   balance: topic('Total simulated value','Available cash plus current position equity. Starts at $1,000. It changes with market prices and commissions. No real money is held.'),
   cash: topic('Available cash','The virtual money available for new orders. An order reserves margin and charges its commission. Selling releases margin and realizes the change in price.'),

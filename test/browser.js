@@ -52,6 +52,16 @@ try {
     await snapshot('dashboard');
     if(width===1440){
       await link('Strategies').click();
+      await page.waitForFunction(()=>document.querySelector('#lab-status').textContent.includes('simulation ready'));
+      await page.locator('#lab-chart canvas').first().waitFor();
+      assert.match(await page.locator('#lab-legend').innerText(),/VWAP/);
+      await page.locator('#lab-search').fill('RSI');
+      await page.waitForFunction(()=>document.querySelector('#lab-selected').textContent.includes('RSI'));
+      await page.waitForFunction(()=>document.querySelector('#lab-legend').textContent.includes('RSI'));
+      await page.locator('#lab-entry').selectOption('any');
+      await page.waitForFunction(()=>document.querySelector('#lab-comparison').textContent.includes('Combined (ANY'));
+      assert.ok(await page.locator('#lab-metrics strong').count()>=6);
+      await check('strategy-calculator');
       assert.equal(await page.locator('[data-strategy-card]').count(),30);
       await page.locator('#strategy-query').fill('MACD');
       assert.ok(await page.locator('[data-strategy-card]:visible').count()>=1);
@@ -66,6 +76,13 @@ try {
       await check('strategy-chart');
       await page.goto('/strategies');
       await check('strategy-library');
+      await page.goto('/');
+    }else{
+      await link('Strategies').click();
+      await page.waitForFunction(()=>document.querySelector('#lab-status').textContent.includes('simulation ready'));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'strategy calculator overflow at '+width);
+      await page.locator('#lab-chart').scrollIntoViewIfNeeded();
+      await snapshot('strategy-calculator-mobile');
       await page.goto('/');
     }
     await link('Discover').click();

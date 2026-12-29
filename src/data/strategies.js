@@ -43,6 +43,14 @@ export const strategies=[
 ];
 export const categories=[...new Set(strategies.map(s=>s.category))];
 export const findStrategy=id=>strategies.find(s=>s.id===id);
+export function searchStrategies(query){
+  const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return strategies.filter(strategy=>{
+    const description=[strategy.name,strategy.category,strategy.level,strategy.description,describeSetup(strategy)].join(' ').toLowerCase();
+    const tokens=description.split(/[^a-z0-9]+/);
+    return words.every(word=>Object.hasOwn(studyDefs,word)&&word.length<=5?tokens.includes(word):description.includes(word));
+  });
+}
 export function strategyChartSettings(strategy,existing=defaultChart()){
   return {...existing,range:strategy.range,interval:strategy.interval,style:'candles',strategyId:strategy.id,studies:strategy.studies.map(s=>({...s}))};
 }
@@ -85,5 +93,5 @@ export function evaluateStrategy(strategy,bars,{interval=strategy.interval,hasVo
     if(entry===null||exit===null)continue;
     signals.push({time:bars[i].time,entry,exit});
   }
-  return {latest:signals.at(-1)||null,entries:signals.filter(s=>s.entry).length,exits:signals.filter(s=>s.exit).length,observations:signals.length,triggers:signals.filter(s=>s.entry||s.exit)};
+  return {latest:signals.at(-1)||null,entries:signals.filter(s=>s.entry).length,exits:signals.filter(s=>s.exit).length,observations:signals.length,signals,triggers:signals.filter(s=>s.entry||s.exit)};
 }

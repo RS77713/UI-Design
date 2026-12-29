@@ -70,3 +70,5 @@ CREATE TABLE IF NOT EXISTS portfolio_snapshots (
   stale boolean NOT NULL DEFAULT false,
   PRIMARY KEY(account_id,minute)
 );
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS strategy_lab_preferences jsonb NOT NULL DEFAULT '{}';

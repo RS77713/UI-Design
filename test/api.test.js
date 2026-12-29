@@ -48,8 +48,9 @@ test('public HTML, metadata, sitemaps and private route redirects',async()=>{
     assert.equal(html.match(/<h1>/g).length,1);
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
   }
-  assert.equal(titles.size,16);
+  assert.equal(titles.size,17);
   assert.match(await (await fetch(base+'/robots.txt')).text(),/Sitemap/);
+  assert.match(await (await fetch(base+'/assets/stockstart-license.txt')).text(),/Edgars Mihailovskis/);
 });
 test('password rules and origin checks',async()=>{
   assert.equal((await api('register',{...credentials,password:'short'})).status,400);
@@ -229,6 +230,16 @@ test('portfolio history records observed account values and stays private',async
   assert.notEqual(firstHistory.points.at(-1).cash,secondHistory.points.at(-1).cash);
   const sameAccount=session(await api('login',credentials));
   assert.deepEqual((await (await api('portfolio/history?range=ALL',null,sameAccount)).json()).points,firstHistory.points);
+});
+test('strategy calculator preferences persist and are kept private',async()=>{
+  assert.equal((await api('strategy-lab/preferences')).status,401);
+  const settings=await (await api('strategy-lab/preferences',null,first)).json();
+  const changed={...settings,strategies:['vwap-reclaim','rsi-recovery'],ticker:'AAPL',entryMode:'any',capital:2500};
+  assert.equal((await api('strategy-lab/preferences',{...changed,strategies:['invalid']},first)).status,400);
+  assert.equal((await api('strategy-lab/preferences',changed,first)).status,200);
+  const same=session(await api('login',credentials));
+  assert.deepEqual(await (await api('strategy-lab/preferences',null,same)).json(),changed);
+  assert.deepEqual(await (await api('strategy-lab/preferences',null,second)).json(),settings);
 });
 test('logout and expiration invalidate server sessions',async()=>{
   await api('logout',{},first);

@@ -1,15 +1,18 @@
-import React,{useState} from 'react';
+import React,{useState,useRef} from 'react';
 import { ScrollView, Text, View, TextInput, Pressable, StyleSheet } from 'react-native';
 import { PageHeader, PrimaryButton, commonStyles } from '../components/Common';
 import { strategies,categories,describeRule,describeSetup } from '../data/strategies';
+import StrategyCalculator from '../components/StrategyCalculator';
 import { colors } from '../theme';
-export default function StrategiesScreen({onOpenStock,onBack}){
+export default function StrategiesScreen({onOpenStock,onBack,request}){
   const [query,setQuery]=useState(''),[category,setCategory]=useState(''),[expanded,setExpanded]=useState({}),[ticker,setTicker]=useState('AMD');
+  const [preview,setPreview]=useState(null);const scroll=useRef(null);
   const validTicker=/^[A-Z0-9][A-Z0-9.-]{0,15}$/.test(ticker.trim().toUpperCase());
   const rows=strategies.filter(s=>(!category||s.category===category)&&[s.name,s.description,describeSetup(s)].join(' ').toLowerCase().includes(query.toLowerCase()));
-  return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+  return <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <PageHeader eyebrow="LEARNING CENTRE" title="Trading strategies" copy="30 practice strategies with chart rules, examples and limitations."/>
     <PrimaryButton secondary label="Back to dashboard" onPress={onBack}/>
+    <StrategyCalculator request={request} preview={preview}/>
     <TextInput accessibilityLabel="Search strategies" style={styles.input} placeholder="Search strategies" placeholderTextColor={colors.textMuted} value={query} onChangeText={setQuery}/>
     <Text style={styles.copy}>Practice stock ticker (supported US listing)</Text><TextInput accessibilityLabel="Practice stock ticker" style={styles.input} autoCapitalize="characters" maxLength={16} value={ticker} onChangeText={setTicker}/>
     <View style={styles.row}>{['',...categories].map(c=><Pressable key={c} accessibilityRole="button" accessibilityState={{selected:c===category}} onPress={()=>setCategory(c)} style={[styles.chip,c===category&&styles.selected]}><Text style={styles.text}>{c||'All'}</Text></Pressable>)}</View>
@@ -20,6 +23,7 @@ export default function StrategiesScreen({onOpenStock,onBack}){
       <Text style={styles.heading}>Entry function</Text><Text style={styles.rule}>{describeRule(s.entry)}</Text><Text style={styles.heading}>Exit function</Text><Text style={styles.rule}>{describeRule(s.exit)}</Text>
       <PrimaryButton secondary label={expanded[s.id]?'Hide example':'Example and limitations'} onPress={()=>setExpanded(old=>({...old,[s.id]:!old[s.id]}))}/>
       {expanded[s.id]&&<><Text style={styles.copy}>{s.example}</Text><Text style={styles.copy}>{s.limitations}</Text></>}
+      <PrimaryButton secondary label="Preview in calculator" disabled={!validTicker} onPress={()=>{setPreview({id:s.id,ticker:ticker.trim().toUpperCase()});scroll.current?.scrollTo({y:0,animated:true});}}/>
       <PrimaryButton label={validTicker?'Try on '+ticker.trim().toUpperCase()+' chart':'Choose a valid ticker'} disabled={!validTicker} onPress={()=>onOpenStock('MKT:'+ticker.trim().toUpperCase(),s.id)}/>
     </View>)}
     <Text style={styles.copy}>Rules are historical practice exercises, using simulated money. They do not predict returns.</Text>

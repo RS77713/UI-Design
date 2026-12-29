@@ -2,6 +2,7 @@ import { rateLimit } from 'express-rate-limit';
 import { one } from './db.js';
 import { problem,requireAccount } from './auth.js';
 import { findStock } from '../src/data/marketData.js';
+import { normalizeLab,validLab } from '../src/data/strategy-lab.js';
 import { findStrategy } from '../src/data/strategies.js';
 import { ranges,normalizeChartSettings,validChartSettings } from '../src/data/charts.js';
 
@@ -25,6 +26,16 @@ function demoHistory(stock,range,interval){
     bars:closes.map((close,i)=>{const open=closes[i-1]??close;return {time:end-(closes.length-1-i)*step,open,high:Math.max(open,close),low:Math.min(open,close),close,volume:null};})};
 }
 export function chartRoutes(app,db,market,provider,key){
+  app.get('/api/strategy-lab/preferences',requireAccount,async(req,res)=>{
+    const row=await one(db,'SELECT strategy_lab_preferences FROM accounts WHERE id=$1',[req.account.id]);
+    res.json(normalizeLab(row.strategy_lab_preferences));
+  });
+  app.post('/api/strategy-lab/preferences',requireAccount,async(req,res)=>{
+    const preferences=validLab(req.body);
+    if(!preferences)throw problem(400,'Enter a supported ticker, chart range, strategies and valid simulation settings.');
+    await db.query('UPDATE accounts SET strategy_lab_preferences=$1 WHERE id=$2',[JSON.stringify(preferences),req.account.id]);
+    res.json(preferences);
+  });
   app.get('/api/chart/preferences',requireAccount,async(req,res)=>{
     const row=await one(db,'SELECT chart_preferences FROM accounts WHERE id=$1',[req.account.id]);
     res.json(normalizeChartSettings(row.chart_preferences));

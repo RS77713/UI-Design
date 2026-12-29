@@ -8,7 +8,7 @@ import {colors} from '../theme';
 const titles={stocks:'Stocks',futures:'Futures',indices:'Indices'};
 const inputs=[['leverage','Leverage multiplier (n:1)'],['flat','Fixed commission (USD)'],['perUnit','Commission per unit (USD)'],['percent','Commission (% of trade value)']];
 const asForm=profile=>({broker:profile.broker,...Object.fromEntries(marketCategories.map(category=>[category,Object.fromEntries(inputs.map(([field])=>[field,String(profile[category][field])]))]))});
-export default function ProfileScreen({profile,onSave,onBack,busy}) {
+export default function ProfileScreen({profile,onSave,onBack,busy,onLicense}) {
   const [draft,setDraft]=useState(()=>asForm(profile));
   useEffect(()=>setDraft(asForm(profile)),[profile.revision]);
   const converted={broker:draft.broker,...Object.fromEntries(marketCategories.map(category=>[category,Object.fromEntries(inputs.map(([field])=>[field,draft[category][field].trim()?Number(draft[category][field]):NaN]))]))};
@@ -21,6 +21,7 @@ export default function ProfileScreen({profile,onSave,onBack,busy}) {
     <Text style={styles.copy}>New orders use the leverage selected here. Closing an existing position releases its original margin. Large losses may create negative cash. Automatic liquidation and funding costs are outside this simulation.</Text>
     {!valid&&<Text accessibilityLiveRegion="polite" style={styles.error}>Use leverage from 1 to 100 and valid nonnegative commission amounts.</Text>}
     <PrimaryButton label="Save broker profile" disabled={!valid||busy} onPress={()=>onSave(converted)}/>
+    <Text style={styles.copy}>© 2026 Edgars Mihailovskis. All rights reserved.</Text><PrimaryButton secondary label="Copyright and license" onPress={onLicense}/>
   </ScrollView>;
 }
 const styles=StyleSheet.create({content:{gap:14,paddingBottom:110},title:{color:colors.text,fontSize:21,fontWeight:'700'},copy:{color:colors.textMuted,lineHeight:20,marginVertical:6},label:{color:colors.textMuted,marginTop:12,marginBottom:6},input:{height:46,borderColor:colors.borderStrong,borderWidth:1,borderRadius:12,padding:12,color:colors.text},error:{color:colors.negative}});

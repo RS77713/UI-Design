@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Alert, TextInput, ScrollView, Text, View, Pressable, StyleSheet, Platform, Modal, KeyboardAvoidingView } from 'react-native';
+import { Alert, Linking, TextInput, ScrollView, Text, View, Pressable, StyleSheet, Platform, Modal, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { BottomNavigation } from './src/components/AppNavigation';
@@ -122,14 +122,15 @@ function Shell(){
       <TextInput secureTextEntry autoCapitalize="none" autoComplete={register?'new-password':'current-password'} accessibilityLabel="Password" value={password} onChangeText={setPassword} maxLength={128} style={styles.input}/>
       <PrimaryButton disabled={busy} label={busy?'Please wait…':register?'Create account':'Sign in'} onPress={authenticate}/>
       <PrimaryButton secondary disabled={busy} label={register?'Back to sign in':'Create account'} onPress={()=>setRegister(!register)}/>
+      <Text style={styles.copy}>© 2026 Edgars Mihailovskis. All rights reserved.</Text><Pressable accessibilityRole="link" onPress={()=>Linking.openURL(origin+'/license')}><Text style={styles.link}>Copyright and license</Text></Pressable>
     </ScrollView>:<View style={styles.content}>
       {busy&&<Text accessibilityRole="alert" style={styles.copy}>Updating account…</Text>}
       {tab==='home'&&<HomeScreen {...user} onOpenStock={openStock} onChangeTab={changeTab} onHistory={range=>api('portfolio/history?range='+range,token.current)} onScan={preset=>api('market/scan?preset='+preset,token.current)}/>}
       {tab==='discover'&&<DiscoverScreen onOpenStock={openStock} onSearchMarket={query=>api('market/search?q='+encodeURIComponent(query),token.current)} onScan={preset=>api('market/scan?preset='+preset,token.current)} onQuotes={ids=>api('market/quotes?symbols='+encodeURIComponent(ids.join(',')),token.current)} onTools={()=>setTab('tools')}/>}
       {tab==='guide'&&<GuideScreen onBack={()=>setTab('home')} onStrategies={()=>setTab('strategies')}/>}
-      {tab==='strategies'&&<StrategiesScreen onBack={()=>setTab('home')} onOpenStock={openStock}/>}
+      {tab==='strategies'&&<StrategiesScreen onBack={()=>setTab('home')} onOpenStock={openStock} request={(path,data)=>api(path,token.current,data)}/>}
       {tab==='tools'&&<ToolsScreen profile={user.profile} onBack={()=>setTab('discover')}/>}
-      {tab==='profile'&&<ProfileScreen profile={user.profile} busy={busy} onSave={profile=>save('profile',profile,'Broker profile saved','profile')} onBack={()=>setTab('home')}/>}
+      {tab==='profile'&&<ProfileScreen onLicense={()=>Linking.openURL(origin+'/license')} profile={user.profile} busy={busy} onSave={profile=>save('profile',profile,'Broker profile saved','profile')} onBack={()=>setTab('home')}/>}
       {tab==='portfolio'&&<PortfolioScreen {...user} onHistory={range=>api('portfolio/history?range='+range,token.current)} onChangeTab={changeTab} onOpenStock={openStock}/>}
       {tab==='alerts'&&<AlertsScreen {...user} onChangeTab={changeTab}
         onToggle={id=>save('alerts/'+id,{action:user.alerts.find(a=>a.id===id).enabled?'disable':'enable'},'Alert updated')}

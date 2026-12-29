@@ -21,6 +21,7 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
     'upgrade-insecure-requests':secure?[]:null
   }}}));
   app.get('/assets/vendor/lightweight-charts.mjs',(req,res)=>res.type('application/javascript').sendFile(fileURLToPath(new URL('../node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.mjs',import.meta.url))));
+  app.get('/assets/stockstart-license.txt',(req,res)=>res.type('text/plain').sendFile(fileURLToPath(new URL('../LICENSE',import.meta.url))));
   app.get('/assets/vendor/lightweight-charts-license.txt',(req,res)=>res.type('text/plain').sendFile(fileURLToPath(new URL('../node_modules/lightweight-charts/LICENSE',import.meta.url))));
   app.use('/shared',express.static(fileURLToPath(new URL('../src/data',import.meta.url)),{maxAge:'1h'}));
   app.use('/assets',express.static(fileURLToPath(new URL('../web/public',import.meta.url)),{maxAge:'1h'}));

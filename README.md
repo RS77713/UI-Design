@@ -2,6 +2,10 @@
 
 A practice account starts with $1,000 in simulated funds. Market instruments use dated provider quotes and historical candles. Offline examples use fixed practice prices and illustrative candles. Buy and sell orders default to a $1 simulated commission and 1:1 leverage. In Profile configure a broker name and independent leverage, commission per order/unit and percentage for stocks, futures and indices. Leverage affects margin and the full position exposure. Discover includes movement filters and sorting, and Trading calculators explore hypothetical profit/loss and splits. There are no deposits, broker connections or real orders.
 
+## Copyright and permission
+
+Copyright © 2026 Edgars Mihailovskis. All rights reserved. StockStart's original application code, design and assets are proprietary. Unauthorized reuse, copying, distribution or sale of this release is prohibited. Access to the authorized live educational demonstration is permitted. See [LICENSE](LICENSE) for the full notice. Third-party dependencies and earlier releases retain their applicable licenses.
+
 ## Run locally
 
 Use Node.js 24.7 or a newer 24.x release. From the project root run `npm ci` once and then `npm start`. On Windows you can also double-click **Start StockStart.cmd**. Wait for the ready message and open **http://127.0.0.1:4400/** in the browser. Keep the terminal open. Stop with Ctrl+C. Run only one local server against the embedded database. Use this exact address, including 127.0.0.1, for the origin check.
@@ -21,6 +25,8 @@ Open a market instrument from Discover to use interactive OHLC candles, Heikin-A
 Sign in to save chart style, range, interval, scale, grid and indicator parameters to your account. Horizontal price levels are saved for individual instruments. Clear chart removes all studies and the current instrument's levels; reset layout restores the default display. The website uses the Apache-2.0-licensed TradingView Lightweight Charts library with attribution. The native app uses the same chart data and calculations.
 
 The portfolio displays each position's unrealised P/L in dollars and percentage of entry notional, with a separate return on margin for leveraged positions. Account net return includes paid commissions. Information buttons open contextual explanations of account values, trading, charts and indicators. The Trading guide includes practical tips and explanations of the 30 technical studies. Strategies has 30 structured exercises, with precise entry and exit functions, study parameters, examples, limitations, and chart presets. The chart evaluates historical triggers on completed candidate candles and draws markers for them. The selected strategy is stored alongside chart settings.
+
+The Strategies page also includes an interactive calculator. Search one strategy or combine up to five, select a ticker and use AND/OR entry and exit conditions, capital allocation and commission settings. It displays the selected technical studies, combined historical signals, simulated next-candle fills and account performance. Signed-in users can save the calculator settings.
 
 The home dashboard and portfolio display account value history with day, week, month and all-time ranges. The database records observed account values at minute resolution while the app is in use, and history uses the recorded values and the starting practice balance. It does not reconstruct market valuations before tracking began.
 
