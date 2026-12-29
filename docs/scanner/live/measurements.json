@@ -5,20 +5,18 @@
     "version": "13.9.1",
     "session": "Fresh guest, Render Home, no throttling",
     "url": "https://stockstart-app-rhut.onrender.com/",
-    "date": "2026-12-29T00:17:24.022Z",
+    "date": "2026-12-29T00:22:44.016Z",
     "warnings": [],
     "scores": {
-      "performance": 97,
+      "performance": 100,
       "accessibility": 100,
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 438,
-    "cls": 0.1046973079255598,
+    "lcpMs": 492,
+    "cls": 0,
     "failures": [
-      "layout-shifts",
       "bf-cache",
-      "cls-culprits-insight",
       "network-dependency-tree-insight"
     ]
   },
@@ -28,20 +26,18 @@
     "version": "13.9.1",
     "session": "Fresh guest, Render Home, no throttling",
     "url": "https://stockstart-app-rhut.onrender.com/",
-    "date": "2026-12-29T00:17:38.015Z",
+    "date": "2026-12-29T00:22:58.141Z",
     "warnings": [],
     "scores": {
-      "performance": 88,
+      "performance": 100,
       "accessibility": 100,
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 302,
-    "cls": 0.237420286789226,
+    "lcpMs": 312,
+    "cls": 0.01809753287428369,
     "failures": [
-      "layout-shifts",
       "bf-cache",
-      "cls-culprits-insight",
       "network-dependency-tree-insight"
     ]
   },
@@ -51,16 +47,16 @@
     "version": "13.9.1",
     "session": "Fresh guest, Render Home, no throttling",
     "url": "https://stockstart-app-rhut.onrender.com/",
-    "date": "2026-12-29T00:17:48.643Z",
+    "date": "2026-12-29T00:23:09.097Z",
     "warnings": [],
     "scores": {
-      "performance": 98,
+      "performance": 100,
       "accessibility": 100,
       "best-practices": 100,
       "seo": 100
     },
-    "lcpMs": 208,
-    "cls": 0.09850319062275571,
+    "lcpMs": 188,
+    "cls": 0.0009102001128552374,
     "failures": [
       "bf-cache",
       "network-dependency-tree-insight"

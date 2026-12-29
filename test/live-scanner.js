@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core';
 import { randomUUID } from 'node:crypto';
 import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+if(!process.argv.includes('--create-test-account'))throw Error('Use --create-test-account to authorize the synthetic account and simulated orders.');
 const site='https://stockstart-app-rhut.onrender.com';
 const out='docs/scanner/live';
 await mkdir(out,{recursive:true});
