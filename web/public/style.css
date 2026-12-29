@@ -163,3 +163,11 @@ html{scroll-padding:14px}
 @media(max-width:530px){.scan-filters{grid-template-columns:minmax(0,1fr)}.market-result{grid-template-columns:minmax(0,1fr) minmax(92px,.65fr)}.market-metrics{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:8px}.market-result .right{grid-column:2;grid-row:1}.search-action{margin-top:0}.market-result{gap:5px}}
 
 .scan-advanced{margin:8px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.scan-advanced summary{cursor:pointer;color:var(--lime);font-weight:650;min-height:44px;display:list-item;padding:9px 0}.scan-advanced[open] summary{margin-bottom:5px}@media(max-width:530px){.scan-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.scan-filters label{font-size:.84rem;min-width:0}.scan-filters input,.scan-filters select{padding:9px;font-size:.9rem}}
+/* Reserve room for five live movers so the dashboard remains steady when data arrives. */
+#home-scan-status{min-height:3em}
+#home-scan-results{min-height:435px}
+#home-scan-results .market-result{grid-template-columns:minmax(0,1fr) minmax(112px,.65fr);min-height:82px}
+#home-scan-results .market-metrics{display:none}
+#home-scan-results .market-result .right{grid-column:2;grid-row:1}
+#home-scan-results .stocks{margin-top:14px}
+.rate{min-height:2.7em}

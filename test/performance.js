@@ -6,7 +6,8 @@ import { writeFile,mkdir } from 'node:fs/promises';
 import { connect } from '../server/db.js';
 import { createApp } from '../server/app.js';
 const live=process.argv.includes('--live');
-const output=live?'docs/live':'tmp';
+const requested=process.argv.find(arg=>arg.startsWith('--output='))?.slice(9);
+const output=requested||(live?'docs/live':'tmp');
 let db,server,origin='https://stockstart-app-rhut.onrender.com';
 if(!live){
   db=await connect({directory:'memory://'});
@@ -29,7 +30,7 @@ try {
       throttlingMethod:'provided',emulatedUserAgent:false
     });
     if(lhr.runtimeError)throw Error(lhr.runtimeError.message);
-    if(live && (lhr.finalDisplayedUrl!==origin+'/' || !Object.values(lhr.audits['network-requests'].details.items).some(i=>i.url===origin+'/assets/style.css' && i.statusCode===200)))
+    if(live && (lhr.finalDisplayedUrl!==origin+'/' || !Object.values(lhr.audits['network-requests'].details.items).some(i=>i.url.startsWith(origin+'/assets/style.css') && i.statusCode===200)))
       throw Error('Audit did not load the StockStart home page');
     const result={width,height,version:lhr.lighthouseVersion,session:'Fresh guest, '+(live?'Render':'local')+' Home, no throttling',
       ...(live?{url:lhr.finalDisplayedUrl,date:lhr.fetchTime,warnings:lhr.runWarnings}:{}),
@@ -41,7 +42,7 @@ try {
     summary.push(result);
     await writeFile(output+'/lighthouse-'+width+'.html',report);
   }
-  await writeFile(live?'docs/live/measurements.json':'docs/measurements.json',JSON.stringify(summary,null,2)+'\n');
+  await writeFile(requested?output+'/measurements.json':live?'docs/live/measurements.json':'docs/measurements.json',JSON.stringify(summary,null,2)+'\n');
 } finally {
   await chrome?.kill();
   server?.close();

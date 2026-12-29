@@ -1,0 +1,37 @@
+{
+  "site": "https://stockstart-app-rhut.onrender.com",
+  "date": "2026-12-29T00:14:59.350Z",
+  "checks": [
+    {
+      "name": "Live market scanner returns listed stocks",
+      "count": 50,
+      "first": "USAR"
+    },
+    {
+      "name": "Name and ticker lookup includes AMD"
+    },
+    {
+      "name": "Dated market quote for scan result",
+      "symbol": "USAR",
+      "price": 6.9,
+      "quoteDate": "2026-12-28T21:00:00.000Z",
+      "provider": "Yahoo Finance"
+    },
+    {
+      "name": "Live leveraged purchase through broker profile",
+      "symbol": "USAR",
+      "margin": 3.45,
+      "fee": 1,
+      "cash": 995.55
+    },
+    {
+      "name": "Live sale, two commissions, authenticated persistence and logout",
+      "finalCash": 998,
+      "fees": 2,
+      "orders": 2
+    },
+    {
+      "name": "Live scanner rendered on a mobile viewport"
+    }
+  ]
+}

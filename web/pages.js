@@ -1,9 +1,14 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID,createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { parse } from 'cookie';
 import { stocks,findStock,practiceContracts,demoInstruments,categoryOf } from '../src/data/marketData.js';
 import { marketCategories,defaultProfile } from '../src/data/broker.js';
 import { summary } from '../server/portfolio.js';
 
+const assetVersion=createHash('sha256')
+  .update(readFileSync(new URL('./public/style.css',import.meta.url)))
+  .update(readFileSync(new URL('./public/client.js',import.meta.url)))
+  .digest('hex').slice(0,12);
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const money = n=> n.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const symbols = {
@@ -247,7 +252,7 @@ export function pages(app,db,origin,key,market){
     <meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">
     <meta property="og:url" content="${url}"><meta property="og:image" content="${origin}/assets/preview.png"><meta property="og:image:alt" content="StockStart practice portfolio">
     ${publicPaths.includes(path)?'':'<meta name="robots" content="noindex">'}
-    <link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/style.css"><script type="module" src="/assets/client.js"></script></head>
+    <link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/assets/style.css?v=${assetVersion}"><script type="module" src="/assets/client.js?v=${assetVersion}"></script></head>
     <body data-account-view="${user&&['/','/portfolio','/alerts'].includes(path)?'true':'false'}" data-lesson="${path==='/learn'?step+1:''}"><a class="skip" href="#main">Skip to content</a>
     <header class="top"><div class="bar"><a class="logo" href="/"><img src="/assets/logo.svg" height="36" width="36" alt="">Stock<span>Start</span></a>
     <nav aria-label="Main">${Object.entries(nav).map(([p,name])=>`<a href="${p}" ${active===p?'aria-current="page"':''}>${icon(name)}${name}</a>`).join('')}</nav>
