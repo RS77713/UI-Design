@@ -23,6 +23,7 @@ try {
     const page=await browser.newPage({viewport:{width,height},baseURL:origin});
     page.setDefaultTimeout(4500);
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',e=>{if(e.type()==='error'&&e.text().includes('Content Security Policy'))errors.push(e.text());});
     const button=name=>page.getByRole('button',{name,exact:true});
     const link=name=>page.getByRole('link',{name,exact:true});
     const check=async label=>{
@@ -54,6 +55,8 @@ try {
       await link('Strategies').click();
       await page.waitForFunction(()=>document.querySelector('#lab-status').textContent.includes('simulation ready'));
       await page.locator('#lab-chart canvas').first().waitFor();
+      assert.equal(await page.locator('#lab-chart .tv-lightweight-charts > table').getAttribute('role'),'presentation');
+      assert.ok(await page.getByRole('button',{name:'Selected Intraday VWAP reclaim',exact:true}).isDisabled());
       assert.match(await page.locator('#lab-legend').innerText(),/VWAP/);
       await page.locator('#lab-search').fill('RSI');
       await page.waitForFunction(()=>document.querySelector('#lab-selected').textContent.includes('RSI'));

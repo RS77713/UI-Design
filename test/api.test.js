@@ -51,6 +51,9 @@ test('public HTML, metadata, sitemaps and private route redirects',async()=>{
   assert.equal(titles.size,17);
   assert.match(await (await fetch(base+'/robots.txt')).text(),/Sitemap/);
   assert.match(await (await fetch(base+'/assets/stockstart-license.txt')).text(),/Edgars Mihailovskis/);
+  const csp=(await fetch(base+'/strategies')).headers.get('content-security-policy');
+  assert.match(csp,/style-src 'self' 'sha256-3pRED1tOXas1FXFoPb9TGCjmYe9XQsmO9OV23khV2nY='/);
+  assert.ok(!csp.includes("'unsafe-inline'"));
 });
 test('password rules and origin checks',async()=>{
   assert.equal((await api('register',{...credentials,password:'short'})).status,400);

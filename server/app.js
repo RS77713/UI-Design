@@ -17,7 +17,10 @@ export function createApp(db,{ origin, sessionMinutes=60, apiKey='', provider={q
   if (!Number.isInteger(sessionMinutes) || sessionMinutes<1 || sessionMinutes>1440) throw new Error('Invalid SESSION_MINUTES');
   app.disable('x-powered-by');
   app.use(helmet({ strictTransportSecurity:secure,contentSecurityPolicy:{directives:{
-    'default-src':["'self'"],'style-src':["'self'"],'frame-ancestors':["'none'"],
+    'default-src':["'self'"],
+    // Lightweight Charts 5.4.0 injects one static attribution stylesheet.
+    'style-src':["'self'","'sha256-3pRED1tOXas1FXFoPb9TGCjmYe9XQsmO9OV23khV2nY='"],
+    'frame-ancestors':["'none'"],
     'upgrade-insecure-requests':secure?[]:null
   }}}));
   app.get('/assets/vendor/lightweight-charts.mjs',(req,res)=>res.type('application/javascript').sendFile(fileURLToPath(new URL('../node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.mjs',import.meta.url))));

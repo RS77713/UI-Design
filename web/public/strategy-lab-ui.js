@@ -59,7 +59,8 @@ if(root){
       const row=document.createElement('div');row.className='lab-search-row';
       const desc=document.createElement('div');desc.append(text('strong',strategy.name),text('small',strategy.category+' · '+strategy.level));
       const preview=text('button','Preview','secondary');preview.type='button';preview.setAttribute('aria-label','Preview '+strategy.name);preview.onclick=()=>choose([strategy.id],strategy);
-      const add=text('button',settings.strategies.includes(strategy.id)?'Selected':'+ Add','secondary');add.type='button';add.setAttribute('aria-label','Add '+strategy.name);add.disabled=settings.strategies.includes(strategy.id)||settings.strategies.length>=5;
+      const selected=settings.strategies.includes(strategy.id);
+      const add=text('button',selected?'Selected':'+ Add','secondary');add.type='button';add.setAttribute('aria-label',(selected?'Selected ':'Add ')+strategy.name);add.disabled=selected||settings.strategies.length>=5;
       add.onclick=()=>choose([...settings.strategies,strategy.id],strategy);row.append(desc,preview,add);area.append(row);
     }
   }
@@ -105,6 +106,7 @@ if(root){
     const mainHeight=root.classList.contains('lab-expanded')?480:(chartContainer.clientWidth<600?300:380);
     chartContainer.style.height=(mainHeight+lower.length*115)+'px';
     chart=createChart(chartContainer,options(mainHeight));
+    chartContainer.querySelector('.tv-lightweight-charts > table')?.setAttribute('role','presentation');
     const candles=chart.addSeries(CandlestickSeries,{upColor:gainColor,downColor:lossColor,borderVisible:false,wickUpColor:gainColor,wickDownColor:lossColor});candles.setData(bars);
     const markers=result.signals.filter(s=>s.entry||s.exit).slice(-35).flatMap(s=>[
       ...(s.entry?[{time:s.time,position:'belowBar',color:'#83baff',shape:'arrowUp',text:'Entry'}]:[]),
@@ -145,7 +147,7 @@ if(root){
     $('#lab-results').hidden=!result.available;
     equityChart?.remove();equityContainer.replaceChildren();
     if(result.available){
-      equityChart=createChart(equityContainer,options(180));const series=equityChart.addSeries(LineSeries,{color:combined.profit<0?lossColor:'#83baff',lineWidth:2});series.setData(combined.equity);equityChart.timeScale().fitContent();
+      equityChart=createChart(equityContainer,options(180));equityContainer.querySelector('.tv-lightweight-charts > table')?.setAttribute('role','presentation');const series=equityChart.addSeries(LineSeries,{color:combined.profit<0?lossColor:'#83baff',lineWidth:2});series.setData(combined.equity);equityChart.timeScale().fitContent();
     }
     status.textContent=history.source+' · '+bars.length+' candles · Checked '+new Date(history.checkedAt).toLocaleTimeString()+
       (result.available?' · Historical simulation ready.':result.missing.length?' · Insufficient data for '+result.missing.join(', ')+'. Select a compatible time frame.':' · No shared candle history for these strategies.');

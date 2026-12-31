@@ -113,6 +113,7 @@ if(root){
       rightPriceScale:{borderColor:'#343c48',minimumWidth:68},
       localization:{priceFormatter:value=>money(value),timeFormatter:time=>date(time)}
     });
+    canvas.querySelector('.tv-lightweight-charts > table')?.setAttribute('role','presentation');
     const mainOptions={priceLineVisible:true,lastValueVisible:true};
     if(settings.style==='candles'||settings.style==='heikin'){
       primary=chart.addSeries(CandlestickSeries,{...mainOptions,upColor:gainColor,downColor:lossColor,borderVisible:false,wickUpColor:gainColor,wickDownColor:lossColor});
