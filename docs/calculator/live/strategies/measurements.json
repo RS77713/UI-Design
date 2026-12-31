@@ -1,0 +1,65 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "version": "13.9.1",
+    "session": "Fresh guest, Render /strategies, no throttling",
+    "url": "https://stockstart-app-rhut.onrender.com/strategies",
+    "date": "2026-12-31T16:20:35.283Z",
+    "warnings": [],
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 634,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "version": "13.9.1",
+    "session": "Fresh guest, Render /strategies, no throttling",
+    "url": "https://stockstart-app-rhut.onrender.com/strategies",
+    "date": "2026-12-31T16:20:51.473Z",
+    "warnings": [],
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 336,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "version": "13.9.1",
+    "session": "Fresh guest, Render /strategies, no throttling",
+    "url": "https://stockstart-app-rhut.onrender.com/strategies",
+    "date": "2026-12-31T16:21:04.607Z",
+    "warnings": [],
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "lcpMs": 403,
+    "cls": 0,
+    "failures": [
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  }
+]
