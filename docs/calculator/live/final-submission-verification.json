@@ -1,0 +1,21 @@
+{
+  "site": "https://stockstart-app-rhut.onrender.com",
+  "checkedAt": "2026-12-31T16:33:08.904Z",
+  "checks": [
+    {
+      "name": "Deployment, SEO metadata, database health and cookie preferences"
+    },
+    {
+      "name": "Live external integrations",
+      "listed": 50,
+      "candles": 103,
+      "source": "Yahoo Finance"
+    },
+    {
+      "name": "Registration, secure session, real-market simulated buy and sell, P/L and portfolio history"
+    },
+    {
+      "name": "Combined strategies, mobile layout, private routes, logout and account persistence"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ The initial Strategies audit reported Best Practices 92 at each viewport. The ch
 - [Home measurements](home/measurements.json) and HTML reports for [phone](home/lighthouse-390.html), [tablet](home/lighthouse-768.html), [desktop](home/lighthouse-1440.html).
 - [Strategies measurements](strategies/measurements.json) and HTML reports for [phone](strategies/lighthouse-390.html), [tablet](strategies/lighthouse-768.html), [desktop](strategies/lighthouse-1440.html).
 - [Strategies baseline measurements](strategies/measurements-before.json).
+- [Final live submission verification](final-submission-verification.json) (database, SEO, cookies, external APIs, registration, simulated trading, mobile strategy calculator and session persistence).
 
 Repeat the audits with:
 
